@@ -1,0 +1,48 @@
+TITLE (26/30)
+Kadenzo: Bike & Walk Coach
+
+SHORT DESCRIPTION (73/80)
+Guided intervals, coach voice, your watch's heart rate and Strava upload.
+
+FULL DESCRIPTION (2770/4000)
+Kadenzo is your interval coach for indoor cycling and walking-pad treadmills. It connects to your equipment over Bluetooth, shows a clear, motivating workout, talks to you like a coach and sends the result to Strava.
+
+INDOOR BIKE
+• Guided interval workouts: your smart bike (Bluetooth FTMS) sets the power for every step itself (ERG mode).
+• Four formats: long intervals, threshold, short intervals and easy endurance. The day's format is recommended from your previous sessions: an easy ride after a hard one, and a lighter session if the last one was too much.
+• Your estimated FTP adjusts after every workout based on how it felt: easy, good, hard or too hard.
+• Color workout profile with your real power and heart rate drawn on top, so you can see what is left to do.
+• Heart-rate safety: if your heart rate reaches 92% of your estimated max, power drops to 50% of FTP until it comes back down.
+
+TREADMILL
+• Live speed, distance, time and calories.
+• Treadmill controls: start and stop.
+• Net walking calories (resting metabolism excluded), calculated from your weight.
+
+YOUR WATCH, YOUR HEART RATE
+• Uses the heart rate your watch or chest strap broadcasts over Bluetooth (tested with a Huawei Band 11).
+• Color zones like on your watch: blue, green, yellow, orange, red.
+
+A COACH THAT TALKS TO YOU
+• Spoken announcements for every step, countdowns, encouragement and safety alerts.
+• Natural coach voices (Google neural voices on recent Pixel phones, or your phone's voices).
+• Three energy levels: calm, dynamic, explosive.
+• Cadence beeps to keep your pedaling or walking rhythm.
+
+STRAVA
+• Send the workout to Strava in one tap: power, heart rate, cadence and one lap per interval.
+• Bike workouts are posted as a virtual ride; the description contains the plan, the result and your FTP before and after.
+• Also saves the workout chart to your gallery so you can share it.
+
+BUILT FOR TRAINING WITHOUT LOOKING AT THE SCREEN
+• Readable in portrait and landscape.
+• Notification during the workout and picture-in-picture so you can answer a message without losing your session.
+
+YOUR DATA STAYS WITH YOU
+• No account, no ads, no tracking. The app only talks to your equipment, to Strava (if you link it) and, the first time, downloads Google voices if you choose them.
+• Weight and height can be read from and written to Health Connect.
+
+IMPORTANT
+• Designed and tested with a KingSmith / WalkingPad treadmill and a Renpho bike. Other FTMS-compatible equipment may work, with no guarantee.
+• Kadenzo is an independent project, not affiliated with Strava, Huawei, KingSmith, WalkingPad or Renpho. "Strava" is a trademark of Strava, Inc.
+• Kadenzo is not a medical device. Max heart rate and FTP values are estimates. Check with a health professional before starting a training program.

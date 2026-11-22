@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WalkingSync"
+rootProject.name = "Kadenzo"
 include(":app")

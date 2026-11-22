@@ -1,0 +1,48 @@
+TITRE (29/30)
+Kadenzo : coach vélo et tapis
+
+DESCRIPTION COURTE (69/80)
+Intervalles guidés, voix de coach, FC de ta montre et envoi à Strava.
+
+DESCRIPTION COMPLÈTE (3064/4000)
+Kadenzo est ton coach d'intervalles pour le vélo d'appartement et le tapis de marche. Il se connecte en Bluetooth à ton équipement, affiche une séance claire et motivante, te parle comme un entraîneur et envoie le résultat à Strava.
+
+VÉLO D'APPARTEMENT
+• Séances d'intervalles guidées : le vélo (Bluetooth FTMS) règle lui-même la puissance de chaque palier (mode ERG).
+• Quatre formats : intervalles longs, seuil, intervalles courts et endurance facile. Le format du jour est recommandé selon tes séances précédentes, avec une séance facile après un effort dur et une séance allégée si tu as eu du mal.
+• Le FTP estimé s'ajuste après chaque séance selon ton ressenti : facile, bien, dur ou trop dur.
+• Profil de séance en couleurs, avec ta puissance réelle et ta fréquence cardiaque tracées par-dessus, pour voir tout ce qu'il reste à faire.
+• Sécurité cardiaque : si ta FC atteint 92 % de ta FC max estimée, la puissance est réduite à 50 % du FTP jusqu'à ce que ton cœur redescende.
+
+TAPIS DE MARCHE
+• Lecture en direct de la vitesse, de la distance, du temps et des calories.
+• Commandes du tapis : démarrer et arrêter.
+• Calories nettes de la marche (sans le métabolisme de base), calculées avec ton poids.
+
+TA MONTRE, TA FRÉQUENCE CARDIAQUE
+• Utilise la fréquence cardiaque diffusée en Bluetooth par ta montre ou ta ceinture (testé avec une Huawei Band 11).
+• Zones de couleur comme sur ta montre : bleu, vert, jaune, orange, rouge.
+
+UN ENTRAÎNEUR QUI TE PARLE
+• Annonces vocales de chaque palier, compte à rebours, encouragements et alerte de sécurité.
+• Voix de coach naturelles (voix Google neuronales sur les Pixel récents, ou les voix de ton téléphone).
+• Trois niveaux d'énergie : calme, dynamique, explosive.
+• Bip de cadence pour garder le rythme de pédalage ou de marche.
+
+STRAVA
+• Envoi de la séance à Strava en un geste : tracé de puissance, FC, cadence et un tour par intervalle.
+• Les séances de vélo sont publiées comme sortie virtuelle ; la description contient le plan, le résultat et ton FTP avant et après.
+• Enregistre aussi le graphique de la séance dans ta galerie pour le partager.
+
+PENSÉ POUR S'ENTRAÎNER SANS REGARDER L'ÉCRAN
+• Écrans lisibles en portrait comme en paysage.
+• Notification pendant la séance et image dans l'image pour répondre à un message sans perdre ta séance.
+
+TES DONNÉES RESTENT CHEZ TOI
+• Pas de compte, pas de publicité, pas de suivi. L'application ne parle qu'à ton équipement, à Strava (si tu le lies) et, la première fois, télécharge les voix Google si tu choisis ces voix.
+• Poids et taille peuvent être lus et mis à jour avec Health Connect.
+
+IMPORTANT
+• Conçu et testé avec un tapis KingSmith / WalkingPad et un vélo Renpho. D'autres appareils compatibles FTMS peuvent fonctionner, sans garantie.
+• Kadenzo est un projet indépendant, non affilié à Strava, Huawei, KingSmith, WalkingPad ni Renpho. « Strava » est une marque de Strava, Inc.
+• Kadenzo n'est pas un appareil médical. Les valeurs de FC max et de FTP sont des estimations. Consulte un professionnel de santé avant de commencer un programme d'entraînement.

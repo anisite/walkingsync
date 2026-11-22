@@ -1,7 +1,7 @@
 <resources>
-    <style name="Theme.WalkingSync" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0E1512</item>
-        <item name="android:statusBarColor">#0E1512</item>
-        <item name="android:navigationBarColor">#0E1512</item>
+    <style name="Theme.Kadenzo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0F0F11</item>
+        <item name="android:statusBarColor">#0F0F11</item>
+        <item name="android:navigationBarColor">#0F0F11</item>
     </style>
 </resources>

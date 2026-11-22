@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sauvegarde Google (Android 11 et moins) : mêmes règles. -->
+<full-backup-content>
+    <include domain="sharedpref" path="kadenzo.xml" />
+    <include domain="sharedpref" path="devices.xml" />
+</full-backup-content>

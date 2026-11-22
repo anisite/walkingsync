@@ -13,11 +13,11 @@ val localProps = Properties().apply {
 }
 
 android {
-    namespace = "com.walkingsync"
+    namespace = "com.kadenzo"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.walkingsync"
+        applicationId = "com.kadenzo"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -38,6 +38,8 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        // La bibliothèque ML Kit TTS (alpha) est compilée avec un Kotlin plus récent : on autorise sa lecture.
+        freeCompilerArgs += listOf("-Xskip-metadata-version-check")
     }
 }
 
@@ -53,5 +55,10 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("androidx.health.connect:connect-client:1.1.0-alpha07")
+    // ML Kit GenAI Text-to-Speech (alpha) : nouvelles voix neuronales de Google, Pixel 8+ / Galaxy S25+
+    implementation("com.google.mlkit:genai-text-to-speech:1.0.0-alpha1")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")   // org.json réel pour les tests JVM (Android n'en fournit que des stubs)
 }

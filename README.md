@@ -1,4 +1,4 @@
-# WalkingSync
+# Kadenzo
 
 App Android (Kotlin / Jetpack Compose) : lit un tapis de marche en Bluetooth, la fréquence cardiaque
 d'une montre Huawei (diffusion FC) et envoie la séance à Strava (fichier TCX, activité « Marche », sur tapis).
@@ -13,7 +13,7 @@ l'app affiche la liste des services découverts.
 1. Installe **Android Studio** (il apporte le JDK 17 et le SDK Android).
 2. Ouvre ce dossier dans Android Studio, laisse Gradle se synchroniser.
 3. Crée l'app Strava sur https://www.strava.com/settings/api avec
-   « Authorization Callback Domain » = `walkingsync.app`.
+   « Authorization Callback Domain » = `kadenzo.infologique.net`.
 4. Crée `local.properties` à la racine (jamais commité) :
    ```
    strava.clientId=TON_ID
