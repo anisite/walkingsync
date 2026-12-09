@@ -30,6 +30,8 @@ fun PipScreen(vm: AppViewModel) {
     val ride by vm.rideState.collectAsState()
     val steps by vm.rideSteps.collectAsState()
     val live by vm.recorder.live.collectAsState()
+    val belt by vm.ble.beltSpeed.collectAsState()
+    val demo by vm.demo.collectAsState()
 
     Box(Modifier.fillMaxSize().background(Bg).padding(8.dp), contentAlignment = Alignment.Center) {
         when (screen) {
@@ -50,7 +52,7 @@ fun PipScreen(vm: AppViewModel) {
                     Text(formatKm(live.distanceM), color = Ink, fontSize = 44.sp, fontWeight = FontWeight.Bold)
                     Text(" km", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 6.dp))
                 }
-                Text(s(R.string.km_h_hr, formatSpeed(live.speedKmh), live.hr ?: "—"), color = Ink, fontSize = 14.sp, maxLines = 1)
+                Text(s(R.string.km_h_hr, formatSpeed(if (demo) live.speedKmh else belt), live.hr ?: "—"), color = Ink, fontSize = 14.sp, maxLines = 1)
                 Text(
                     if (live.paused) s(R.string.paused) else formatDuration(live.elapsedS),
                     color = if (live.paused) Heart else Accent, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,

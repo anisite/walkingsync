@@ -96,6 +96,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         homeNotice.value = null
         sport.value = s
         Graph.prefs.edit().putString("sport", if (s == Sport.Bike) "bike" else "walk").apply()
+        if (s == Sport.Bike) ble.pauseTreadmill() else ble.restoreTreadmill()
         screen.value = if (s == Sport.Bike) Screen.BikeSetup else Screen.Connect
     }
 
@@ -246,6 +247,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { recoveries.value = PendingSession.loadAll(getApplication()) }
+        viewModelScope.launch { ble.beltSpeed.collect { if (it >= 0.1) beltStarting.value = false } }
         viewModelScope.launch { ble.treadmill.collect { if (!demo.value) recorder.onTreadmill(it) } }
         viewModelScope.launch { ble.heartRate.collect { if (!demo.value) recorder.onHeartRate(it) } }
         viewModelScope.launch {
@@ -344,13 +346,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Ce que fait le bouton principal de la séance tapis, selon l'état. */
-    enum class RunAction { Pause, Resume, Start }
+    /** Ce que fait le bouton principal de la séance tapis, selon l'état. « Starting » : démarrage envoyé, la bande n'a pas encore bougé. */
+    enum class RunAction { Pause, Resume, Start, Starting }
+
+    /** Vrai entre l'envoi d'un démarrage et le moment où la bande tourne vraiment (8 s au plus). */
+    val beltStarting = MutableStateFlow(false)
+
+    private fun startBelt() {
+        beltStarting.value = true
+        ble.treadmillStart()
+        viewModelScope.launch { delay(8000); beltStarting.value = false }
+    }
 
     /** « Démarrer » : tapis branché, bande à l'arrêt, séance pas en pause. « Reprendre » : séance en pause. Sinon « Pause ». */
-    fun runAction(live: com.kadenzo.session.Live = recorder.live.value, tapis: com.kadenzo.ble.LinkState = ble.treadmillState.value): RunAction = when {
+    fun runAction(
+        live: com.kadenzo.session.Live = recorder.live.value,
+        tapis: com.kadenzo.ble.LinkState = ble.treadmillState.value,
+        belt: Double = ble.beltSpeed.value,
+        starting: Boolean = beltStarting.value,
+    ): RunAction = when {
+        // L'état vient de la vitesse RÉELLE de la bande (pas de celle enregistrée, figée pendant la pause).
+        !demo.value && starting && belt < 0.1 -> RunAction.Starting
         live.paused -> RunAction.Resume
-        !demo.value && tapis == com.kadenzo.ble.LinkState.Connected && live.speedKmh < 0.1 -> RunAction.Start
+        !demo.value && tapis == com.kadenzo.ble.LinkState.Connected && belt < 0.1 -> RunAction.Start
         else -> RunAction.Pause
     }
 
@@ -358,14 +376,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleRun() {
         when (runAction()) {
             // En mode simulé, on ne touche pas au vrai tapis.
-            RunAction.Pause -> { recorder.pause(); if (!demo.value) ble.treadmillStop() }
-            RunAction.Resume -> { recorder.resume(); if (!demo.value) ble.treadmillStart() }
-            RunAction.Start -> if (!demo.value) ble.treadmillStart()
+            RunAction.Pause -> { recorder.pause(); if (!demo.value) { beltStarting.value = false; ble.treadmillStop() } }
+            RunAction.Resume -> { recorder.resume(); if (!demo.value && ble.beltSpeed.value < 0.1) startBelt() }
+            RunAction.Start -> if (!demo.value) startBelt()
+            RunAction.Starting -> {}
         }
     }
 
     fun finishSession() {
         demoJob?.cancel()
+        // « Terminer » arrête aussi la bande (sinon elle continue de tourner sans séance).
+        if (!demo.value) { beltStarting.value = false; ble.treadmillStop() }
         WalkingService.stop(getApplication())
         val s = recorder.finish()
         if (!demo.value && s.durationS < PendingSession.MIN_DURATION_S) { deletePending(walkFileId); walkFileId = null; dropShortSession(); return }
@@ -385,7 +406,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         upload.value = UploadState.Sending
         viewModelScope.launch {
             upload.value = try {
-                UploadState.Done(strava.upload(TcxWriter.write(s), title.value.ifBlank { s(R.string.treadmill_walk) }))
+                UploadState.Done(strava.upload(TcxWriter.write(s), title.value.ifBlank { s(R.string.treadmill_walk) }, description = com.kadenzo.session.WalkDescription.of(s)))
                     .also { deletePending(walkFileId); walkFileId = null }
             } catch (e: Exception) {
                 UploadState.Failed(e.message ?: s(R.string.upload_failed))

@@ -11,7 +11,7 @@
     <string name="aerobic">"Aerobic"</string>
     <string name="age">"Age: %1$s"</string>
     <string name="age_from_your_birth_date">"Age: %1$s (from your birth date)"</string>
-    <string name="allow_bluetooth_nearby_devices_to">"Allow Bluetooth (nearby devices) to find the treadmill and the watch."</string>
+    <string name="allow_bluetooth_nearby_devices_to">"Allow Bluetooth (nearby devices) to find your fitness equipment and your watch."</string>
     <string name="anaerobic">"Anaerobic"</string>
     <string name="android_default_voice">"Android default voice"</string>
     <string name="android_voice">"Android voice · %1$s · %2$s · %3$s"</string>
@@ -318,4 +318,7 @@
     <string name="strava_auto_label">"Send walks automatically"</string>
     <string name="strava_auto_hint">"Off: a \"Send to Strava\" button appears on the summary. Bike rides are always sent manually."</string>
     <string name="bike_send_after">"Sent at the end of the workout, when you decide"</string>
+    <string name="starting">"Starting…"</string>
+    <string name="kadenzo_walk_title">"Kadenzo · %1$s min treadmill walk"</string>
+    <string name="nresult_walk_speed">"\nResult: average speed %1$s km/h"</string>
 </resources>

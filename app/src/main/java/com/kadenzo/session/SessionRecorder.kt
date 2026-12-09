@@ -33,7 +33,7 @@ class SessionRecorder(private val weightKg: () -> Double) {
 
     private val points = mutableListOf<Point>()
     private var start: Instant = Instant.now()
-    private var baseline: Double? = null      // compteur de distance du tapis au démarrage
+    private var lastCounter: Double? = null   // dernier compteur de distance du tapis vu (m)
     private var lastSample: TreadmillSample? = null
     private var hr: Int? = null
     private var distance = 0.0
@@ -41,7 +41,7 @@ class SessionRecorder(private val weightKg: () -> Double) {
     private var elapsed = 0
 
     fun start() {
-        points.clear(); baseline = null; lastSample = null
+        points.clear(); lastCounter = null; lastSample = null
         distance = 0.0; kcal = 0.0; elapsed = 0
         start = Instant.now()
         live.value = Live(running = true)
@@ -56,14 +56,25 @@ class SessionRecorder(private val weightKg: () -> Double) {
     /** À appeler une fois par seconde. */
     fun tick() {
         val cur = live.value
-        if (!cur.running || cur.paused) return
+        if (!cur.running) return
+        if (cur.paused) {
+            // En pause on ne compte rien, mais on suit le compteur du tapis (la bande ralentit encore un instant).
+            lastSample?.distanceM?.let { lastCounter = it }
+            return
+        }
         val s = lastSample
         val speed = s?.speedKmh ?: 0.0
 
         val counter = s?.distanceM
         if (counter != null) {
-            val b = baseline ?: counter.also { baseline = it }
-            distance = (counter - b).coerceAtLeast(0.0)
+            val last = lastCounter
+            if (last != null) {
+                // Le tapis remet son compteur à zéro quand la bande redémarre (reprise après une pause) :
+                // on additionne les écarts successifs, et après une remise à zéro on repart de la nouvelle valeur.
+                val delta = counter - last
+                distance += if (delta >= 0) delta else counter
+            }
+            lastCounter = counter
         } else {
             distance += speed / 3.6   // sans compteur : on intègre la vitesse
         }

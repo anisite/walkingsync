@@ -12,7 +12,7 @@
     <string name="aerobic">"Aérobie"</string>
     <string name="age">"Âge : %1$s ans"</string>
     <string name="age_from_your_birth_date">"Âge : %1$s ans (selon ta date de naissance)"</string>
-    <string name="allow_bluetooth_nearby_devices_to">"Autorise le Bluetooth (appareils à proximité) pour trouver le tapis et la montre."</string>
+    <string name="allow_bluetooth_nearby_devices_to">"Autorise le Bluetooth (appareils à proximité) pour trouver tes appareils de sport et ta montre."</string>
     <string name="anaerobic">"Anaérobie"</string>
     <string name="android_default_voice">"Voix par défaut d'Android"</string>
     <string name="android_voice">"Voix Android · %1$s · %2$s · %3$s"</string>
@@ -319,4 +319,7 @@
     <string name="strava_auto_label">"Envoyer automatiquement la marche"</string>
     <string name="strava_auto_hint">"Désactivé : un bouton « Envoyer à Strava » apparaît sur le résumé. Le vélo s'envoie toujours à la main."</string>
     <string name="bike_send_after">"Envoi à la fin de la séance, quand tu le décides"</string>
+    <string name="starting">"Démarrage…"</string>
+    <string name="kadenzo_walk_title">"Kadenzo · marche sur tapis de %1$s min"</string>
+    <string name="nresult_walk_speed">"\nRésultat : vitesse moyenne %1$s km/h"</string>
 </resources>

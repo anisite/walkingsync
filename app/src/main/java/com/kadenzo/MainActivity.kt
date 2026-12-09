@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted.values.all { it }) {
-            vm.ble.restoreLast()
+            vm.ble.restoreLast(withTreadmill = vm.sport.value == com.kadenzo.ui.Sport.Walk)
             if (scanRequested || !vm.ble.hasSaved()) vm.ble.startScan()
         } else {
             vm.ble.error.value = s(R.string.allow_bluetooth_nearby_devices_to)
@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
         if (requiredPermissions().any { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }) {
             permissionLauncher.launch(requiredPermissions())
         } else {
-            vm.ble.restoreLast()   // reconnecte les derniers appareils utilisés
+            vm.ble.restoreLast(withTreadmill = vm.sport.value == com.kadenzo.ui.Sport.Walk)   // reconnecte les derniers appareils utilisés
         }
         setContent {
             WsTheme {
@@ -99,7 +99,9 @@ class MainActivity : ComponentActivity() {
                 // Pendant une séance, l'app passe toute seule en fenêtre flottante quand on la quitte (Android 12+).
                 val live by vm.recorder.live.collectAsState()
                 val tState by vm.ble.treadmillState.collectAsState()
-                val runAction = if (screen == Screen.Session) vm.runAction(live, tState) else null
+                val belt by vm.ble.beltSpeed.collectAsState()
+                val starting by vm.beltStarting.collectAsState()
+                val runAction = if (screen == Screen.Session) vm.runAction(live, tState, belt, starting) else null
                 androidx.compose.runtime.LaunchedEffect(screen, runAction) { updatePipParams(vm.sessionActive(), runAction) }
                 if (inPip) com.kadenzo.ui.PipScreen(vm) else when (screen) {
                     Screen.Connect -> ConnectScreen(
@@ -129,6 +131,7 @@ class MainActivity : ComponentActivity() {
             AppViewModel.RunAction.Pause -> R.drawable.ic_pip_pause to s(R.string.pause)
             AppViewModel.RunAction.Resume -> R.drawable.ic_pip_play to s(R.string.resume)
             AppViewModel.RunAction.Start -> R.drawable.ic_pip_play to s(R.string.start)
+            AppViewModel.RunAction.Starting -> R.drawable.ic_pip_play to s(R.string.starting)
         }
         val pi = android.app.PendingIntent.getBroadcast(
             this, 0, Intent(ACTION_RUN).setPackage(packageName),

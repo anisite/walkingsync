@@ -255,6 +255,10 @@ fun SessionScreen(vm: AppViewModel) {
     val hState by vm.ble.hrState.collectAsState()
     val demo by vm.demo.collectAsState()
     val target by vm.ble.targetSpeed.collectAsState()
+    val belt by vm.ble.beltSpeed.collectAsState()
+    val starting by vm.beltStarting.collectAsState()
+    // Vitesse affichée = vitesse réelle de la bande (elle suit aussi la télécommande du tapis, et la pause).
+    val shownSpeed = if (demo) live.speedKmh else belt
 
     Page {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -280,7 +284,7 @@ fun SessionScreen(vm: AppViewModel) {
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metric(s(R.string.duration_2), formatDuration(live.elapsedS), modifier = Modifier.weight(1f))
-            Metric(s(R.string.speed), formatSpeed(live.speedKmh), "km/h", Modifier.weight(1f))
+            Metric(s(R.string.speed), formatSpeed(shownSpeed), "km/h", Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metric(s(R.string.heart_rate), live.hr?.toString() ?: "—", "bpm", Modifier.weight(1f))
@@ -314,13 +318,14 @@ fun SessionScreen(vm: AppViewModel) {
         })
 
         // Boutons toujours visibles, hors de la zone défilante. « Pause » arrête aussi le tapis.
-        val action = vm.runAction(live, tState)
+        val action = vm.runAction(live, tState, belt, starting)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BigButton(
                 when (action) {
                     AppViewModel.RunAction.Pause -> s(R.string.pause)
                     AppViewModel.RunAction.Resume -> s(R.string.resume)
                     AppViewModel.RunAction.Start -> s(R.string.start)
+                    AppViewModel.RunAction.Starting -> s(R.string.starting)
                 },
                 Modifier.weight(1f), primary = action != AppViewModel.RunAction.Pause,
             ) { vm.toggleRun() }

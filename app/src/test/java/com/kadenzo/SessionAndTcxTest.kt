@@ -14,6 +14,8 @@ import java.time.Instant
 import kotlin.math.sin
 
 class SessionAndTcxTest {
+    init { TestStrings.install(); java.util.Locale.setDefault(java.util.Locale.FRANCE) }   // textes français, virgule décimale
+
 
     @Test fun recorder_distance_relative_au_compteur_du_tapis() {
         val r = SessionRecorder { 95.2 }
@@ -29,6 +31,39 @@ class SessionAndTcxTest {
         assertEquals(59.0, s.distanceM, 1.0)
         assertEquals(100, s.avgHr)
         assertTrue(s.kcal >= 0)
+    }
+
+    @Test fun recorder_distance_conservee_apres_remise_a_zero_du_compteur() {
+        // Le tapis remet son compteur à 0 quand la bande redémarre après une pause : la distance déjà faite ne doit pas disparaître.
+        val r = SessionRecorder { 95.2 }
+        r.start()
+        repeat(100) { i -> r.onTreadmill(TreadmillSample(3.6, (i + 1).toDouble(), i + 1, null)); r.tick() }   // 0 → 100 m
+        r.pause()
+        r.onTreadmill(TreadmillSample(0.0, 100.0, 100, null)); r.tick()                                     // bande arrêtée
+        r.onTreadmill(TreadmillSample(0.0, 0.0, 0, null)); r.tick()                                         // compteur remis à zéro pendant la pause
+        r.resume()
+        repeat(50) { i -> r.onTreadmill(TreadmillSample(3.6, (i + 1).toDouble(), i + 1, null)); r.tick() } // 0 → 50 m
+        val s = r.finish()
+        assertEquals(149.0, s.distanceM, 2.0)   // ≈ 100 + 50, et non 50 ni 0
+        assertTrue(s.points.map { it.distanceM }.zipWithNext().all { (a, b) -> b >= a })   // jamais de recul
+    }
+
+    @Test fun recorder_distance_reprise_sans_remise_a_zero() {
+        val r = SessionRecorder { 95.2 }
+        r.start()
+        repeat(60) { i -> r.onTreadmill(TreadmillSample(3.6, (i + 1).toDouble(), i + 1, null)); r.tick() }
+        r.pause()
+        r.onTreadmill(TreadmillSample(0.0, 61.0, 61, null)); r.tick()   // dernière glissade de la bande pendant la pause
+        r.resume()
+        repeat(40) { i -> r.onTreadmill(TreadmillSample(3.6, 62.0 + i, 62 + i, null)); r.tick() }
+        assertEquals(101.0, r.finish().distanceM, 2.0)
+    }
+
+    @Test fun description_marche_meme_forme_que_le_velo() {
+        val start = Instant.parse("2026-11-23T13:00:00Z")
+        val pts = (1..1500).map { Point(start.plusSeconds(it.toLong()), it, it * 0.95, 3.4, 100 + it % 15) }
+        val d = com.kadenzo.session.WalkDescription.of(Summary(start, 1500, 1425.0, 107, 114, 96, pts))
+        assertEquals("Kadenzo · marche sur tapis de 25 min\nRésultat : vitesse moyenne 3,4 km/h · FC moyenne 107 (max 114) · 96 kcal", d)
     }
 
     @Test fun recorder_calories_nettes_sans_repos() {

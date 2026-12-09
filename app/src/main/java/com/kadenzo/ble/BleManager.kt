@@ -144,12 +144,9 @@ class BleManager(private val context: Context) {
 
     fun hasSaved() = saved.contains("t_addr") || saved.contains("h_addr")
 
-    /** Reconnecte les derniers appareils utilisés (appelé à l'ouverture de l'app). */
-    fun restoreLast() {
-        if (treadmillWanted == null) saved.getString("t_addr", null)?.let { addr ->
-            treadmillWanted = addr to (saved.getString("t_name", null) ?: s(R.string.treadmill))
-            openTreadmill()
-        }
+    /** Reconnecte les derniers appareils utilisés (appelé à l'ouverture de l'app). Le tapis seulement en mode marche. */
+    fun restoreLast(withTreadmill: Boolean) {
+        if (withTreadmill) restoreTreadmill()
         if (hrWanted == null) saved.getString("h_addr", null)?.let { addr ->
             hrWanted = addr to (saved.getString("h_name", null) ?: s(R.string.watch))
             openHeartRate()
@@ -164,6 +161,20 @@ class BleManager(private val context: Context) {
     val targetSpeed = MutableStateFlow(2.0)
     private var usesKsProtocol = false
     private var lastSpeedKmh = 0.0
+    /** Vitesse réelle de la bande (km/h), lue sur le tapis même quand la séance est en pause. */
+    val beltSpeed = MutableStateFlow(0.0)
+    private var lastCommandAt = 0L
+
+    /** Chaque trame du tapis : vitesse réelle, et la cible suit le tapis si on a changé la vitesse sur sa télécommande. */
+    private fun onBeltSpeed(kmh: Double) {
+        lastSpeedKmh = kmh
+        beltSpeed.value = kmh
+        // Pendant les secondes qui suivent une commande de l'app, le tapis accélère / ralentit : on ne s'aligne pas dessus.
+        if (kmh >= 0.5 && android.os.SystemClock.elapsedRealtime() - lastCommandAt > 6000) {
+            val r = Math.round(kmh * 10) / 10.0
+            if (kotlin.math.abs(r - targetSpeed.value) >= 0.1) targetSpeed.value = r.coerceIn(0.5, 6.0)
+        }
+    }
     /** Dernier mode annoncé par le tapis (protocole KingSmith) : 0 auto, 1 manuel, 2 veille ; -1 = inconnu. */
     private var lastKsMode = -1
 
@@ -178,6 +189,7 @@ class BleManager(private val context: Context) {
 
     fun treadmillStart() {
         if (treadmillLink == null) return
+        lastCommandAt = android.os.SystemClock.elapsedRealtime()
         val speed = targetSpeed.value
         scope.launch {
             if (usesKsProtocol) {
@@ -194,11 +206,13 @@ class BleManager(private val context: Context) {
 
     fun treadmillStop() {
         if (treadmillLink == null) return
+        lastCommandAt = android.os.SystemClock.elapsedRealtime()
         if (usesKsProtocol) sendKs(WalkingPadProtocol.speed(0)) else sendFtms(FtmsCmd.STOP)
     }
 
     /** Change la vitesse cible (0,5 → 6 km/h) et l'applique tout de suite si la bande tourne. */
     fun changeTargetSpeed(deltaKmh: Double) {
+        lastCommandAt = android.os.SystemClock.elapsedRealtime()
         val next = ((targetSpeed.value + deltaKmh) * 10).toInt() / 10.0
         targetSpeed.value = next.coerceIn(0.5, 6.0)
         if (lastSpeedKmh > 0.0) sendSpeed(targetSpeed.value)
@@ -238,15 +252,15 @@ class BleManager(private val context: Context) {
                 Log.d("WS-BLE", "tapis data: " + data.joinToString(" ") { "%02x".format(it) })
                 // Trame d'état KingSmith : F8 A2 <état bande> <vitesse> <mode> … ; on retient le mode (0 auto, 1 manuel, 2 veille).
                 if (usesKs && data.size >= 5 && data[0] == 0xF8.toByte() && data[1] == 0xA2.toByte()) lastKsMode = data[4].toInt() and 0xFF
-                if (usesKs) ks.feed(data).forEach { lastSpeedKmh = it.speedKmh; treadmill.tryEmit(it) }
-                else Ftms.parse(data)?.let { lastSpeedKmh = it.speedKmh; treadmill.tryEmit(it) }
+                if (usesKs) ks.feed(data).forEach { onBeltSpeed(it.speedKmh); treadmill.tryEmit(it) }
+                else Ftms.parse(data)?.let { onBeltSpeed(it.speedKmh); treadmill.tryEmit(it) }
             },
             onState = { st ->
                 treadmillState.value = st
                 if (st == LinkState.Connected) {
                     saved.edit().putString("t_addr", address).putString("t_name", treadmillName.value ?: name).apply()
                 }
-                if (st == LinkState.Off) { pollJob?.cancel(); scheduleTreadmillRetry() }
+                if (st == LinkState.Off) { beltSpeed.value = 0.0; pollJob?.cancel(); scheduleTreadmillRetry() }
             },
             onMessage = { error.value = s(R.string.treadmill_2, it) },
             onRead = { uuid, bytes ->
@@ -287,6 +301,28 @@ class BleManager(private val context: Context) {
             delay(4000)
             if (treadmillWanted != null && treadmillState.value == LinkState.Off) openTreadmill()
         }
+    }
+
+    /** Reconnecte le dernier tapis utilisé, s'il y en a un et si le Bluetooth est autorisé. */
+    fun restoreTreadmill() {
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+            context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        if (treadmillWanted == null) saved.getString("t_addr", null)?.let { addr ->
+            treadmillWanted = addr to (saved.getString("t_name", null) ?: s(R.string.treadmill))
+            openTreadmill()
+        }
+    }
+
+    /** Mode vélo : coupe le tapis et arrête de le chercher, sans l'oublier (ses erreurs s'afficheraient sur les écrans vélo). */
+    fun pauseTreadmill() {
+        treadmillWanted = null
+        treadmillRetry?.cancel(); pollJob?.cancel()
+        treadmillLink?.close(notify = false)
+        treadmillLink = null
+        treadmillState.value = LinkState.Off
+        beltSpeed.value = 0.0
+        error.value = null
     }
 
     fun disconnectTreadmill() {
