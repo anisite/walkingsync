@@ -142,11 +142,12 @@ class BleManager(private val context: Context) {
 
     // ─────────── Mémoire des derniers appareils ───────────
 
-    fun hasSaved() = saved.contains("t_addr") || saved.contains("h_addr")
+    fun hasSaved() = saved.contains("t_addr") || saved.contains("r_addr") || saved.contains("h_addr")
 
-    /** Reconnecte les derniers appareils utilisés (appelé à l'ouverture de l'app). Le tapis seulement en mode marche. */
-    fun restoreLast(withTreadmill: Boolean) {
+    /** Reconnecte les derniers appareils utilisés (appelé à l'ouverture de l'app) : la montre, et la machine du sport choisi. */
+    fun restoreLast(withTreadmill: Boolean, withRower: Boolean) {
         if (withTreadmill) restoreTreadmill()
+        if (withRower) restoreRower()
         if (hrWanted == null) saved.getString("h_addr", null)?.let { addr ->
             hrWanted = addr to (saved.getString("h_name", null) ?: s(R.string.watch))
             openHeartRate()
@@ -303,18 +304,19 @@ class BleManager(private val context: Context) {
         }
     }
 
+    private fun mayConnect() = android.os.Build.VERSION.SDK_INT < 31 ||
+        context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
     /** Reconnecte le dernier tapis utilisé, s'il y en a un et si le Bluetooth est autorisé. */
     fun restoreTreadmill() {
-        if (android.os.Build.VERSION.SDK_INT >= 31 &&
-            context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) return
+        if (!mayConnect()) return
         if (treadmillWanted == null) saved.getString("t_addr", null)?.let { addr ->
             treadmillWanted = addr to (saved.getString("t_name", null) ?: s(R.string.treadmill))
             openTreadmill()
         }
     }
 
-    /** Mode vélo : coupe le tapis et arrête de le chercher, sans l'oublier (ses erreurs s'afficheraient sur les écrans vélo). */
+    /** Autre sport : coupe le tapis et arrête de le chercher, sans l'oublier (ses erreurs s'afficheraient sur les autres écrans). */
     fun pauseTreadmill() {
         treadmillWanted = null
         treadmillRetry?.cancel(); pollJob?.cancel()
@@ -333,6 +335,160 @@ class BleManager(private val context: Context) {
         treadmillName.value = null
         treadmillModel.value = null
         saved.edit().remove("t_addr").remove("t_name").apply()
+    }
+
+    // ─────────── Rameur (FTMS « Rower Data ») ───────────
+
+    val rowerState = MutableStateFlow(LinkState.Off)
+    val rowerName = MutableStateFlow<String?>(null)
+    /** Mesures du rameur, une valeur par notification reçue (trames partielles déjà fusionnées). */
+    val rower = MutableSharedFlow<RowerSample>(extraBufferCapacity = 16)
+
+    /** Niveaux de force acceptés : lus dans le rameur, 1 à 16 à défaut. */
+    val rowerRange = MutableStateFlow(1..16)
+    /** Niveau de force actuel ; null tant qu'on ne le connaît pas. */
+    val rowerLevel = MutableStateFlow<Int?>(null)
+    private var rowerHasControl = false
+    private var levelJob: Job? = null
+    private var levelSentAt = 0L
+    private var levelAnswered = false
+
+    private var rowerLink: GattLink? = null
+    private var rowerRetry: Job? = null
+    private var rowerWanted: Pair<String, String>? = null
+
+    fun connectRower(address: String, name: String) {
+        stopScan()
+        error.value = null
+        rowerWanted = address to name
+        openRower()
+    }
+
+    /** Reconnecte le dernier rameur utilisé, s'il y en a un et si le Bluetooth est autorisé. */
+    fun restoreRower() {
+        if (!mayConnect()) return
+        if (rowerWanted == null) saved.getString("r_addr", null)?.let { addr ->
+            rowerWanted = addr to (saved.getString("r_name", null) ?: s(R.string.rower))
+            openRower()
+        }
+    }
+
+    private fun openRower() {
+        val (address, name) = rowerWanted ?: return
+        val bt = adapter ?: run { error.value = s(R.string.bluetooth_unavailable); return }
+        rowerRetry?.cancel()
+        rowerLink?.close(notify = false)
+        val device = try { bt.getRemoteDevice(address) } catch (e: IllegalArgumentException) { rowerWanted = null; return }
+        rowerName.value = name
+        rowerHasControl = false
+        rowerLevel.value = null
+        var last: RowerSample? = null
+        rowerLink = GattLink(
+            context, device,
+            choose = { services ->
+                if (Uuids.FTMS_SERVICE in services) {
+                    listOf(Uuids.FTMS_SERVICE to Uuids.FTMS_ROWER_DATA, Uuids.FTMS_SERVICE to Uuids.FTMS_CONTROL)
+                } else {
+                    rowerWanted = null   // inutile de réessayer : protocole inconnu
+                    error.value = s(R.string.unknown_rower_protocol, services.joinToString())
+                    emptyList()
+                }
+            },
+            onData = { uuid, data ->
+                Log.d("WS-ROW", "${uuid.toString().substring(4, 8)}: " + data.joinToString(" ") { "%02x".format(it) })
+                if (uuid == Uuids.FTMS_CONTROL) onRowerReply(data)
+                else FtmsRower.parse(data)?.let { sample ->
+                    onRowerLevel(sample.resistance)
+                    val merged = sample.over(last); last = merged; rower.tryEmit(merged)
+                }
+            },
+            onState = { st ->
+                rowerState.value = st
+                if (st == LinkState.Connected) saved.edit().putString("r_addr", address).putString("r_name", rowerName.value ?: name).apply()
+                if (st == LinkState.Off) scheduleRowerRetry()
+            },
+            onMessage = { error.value = s(R.string.rower_error, it) },
+            onRead = { uuid, bytes ->
+                // Tout ce qui est lu est noté (capacités 2acc, plage de force 2ad6, modèle…) pour pouvoir diagnostiquer.
+                Log.d("WS-ROW", "lu ${uuid.toString().substring(4, 8)}: " + bytes.joinToString(" ") { "%02x".format(it) })
+                if (uuid == Uuids.FTMS_RESISTANCE_RANGE) FtmsCmd.resistanceRange(bytes)?.let { rowerRange.value = it }
+                if (uuid == Uuids.DEVICE_NAME) decodeName(bytes).takeIf { it.isNotEmpty() }?.let { full ->
+                    Log.d("WS-ROW", "nom complet: $full")
+                    rowerName.value = full
+                    rowerWanted = address to full
+                }
+            },
+            onReady = { _, _ -> rowerName.value?.let { saved.edit().putString("r_name", it).apply() } },
+        ).also { it.connect() }
+    }
+
+    /** Change la force du rameur d'un cran. */
+    fun changeRowerResistance(delta: Int) {
+        val range = rowerRange.value
+        val next = ((rowerLevel.value ?: range.first) + delta).coerceIn(range.first, range.last)
+        rowerLevel.value = next
+        error.value = null
+        levelSentAt = android.os.SystemClock.elapsedRealtime()
+        levelJob?.cancel()
+        levelJob = scope.launch {
+            delay(300)   // plusieurs appuis rapprochés : on n'envoie que le dernier
+            val link = rowerLink ?: return@launch
+            if (!rowerHasControl) {
+                link.write(Uuids.FTMS_SERVICE, Uuids.FTMS_CONTROL, FtmsCmd.REQUEST_CONTROL, withResponse = true)
+                rowerHasControl = true
+                delay(400)
+            }
+            Log.d("WS-ROW", "cmd : force $next")
+            levelAnswered = false
+            link.write(Uuids.FTMS_SERVICE, Uuids.FTMS_CONTROL, FtmsCmd.resistance(next), withResponse = true)
+            delay(3000)
+            if (!levelAnswered && rowerState.value == LinkState.Connected) {
+                rowerHasControl = false
+                error.value = s(R.string.rower_no_reply)
+            }
+        }
+    }
+
+    /** Force annoncée par le rameur (réglée sur la machine) : l'affichage la suit, sauf juste après une commande. */
+    private fun onRowerLevel(level: Int?) {
+        if (level != null && level in rowerRange.value && android.os.SystemClock.elapsedRealtime() - levelSentAt > 5000) rowerLevel.value = level
+    }
+
+    /** Réponse du rameur à une commande : 80 <commande> <résultat> (1 = acceptée). */
+    private fun onRowerReply(d: ByteArray) {
+        if (d.size < 3 || d[0] != 0x80.toByte()) return
+        if (d[1] == 0x04.toByte()) levelAnswered = true
+        if (d[2] == 1.toByte()) return
+        rowerHasControl = false
+        if (d[1] == 0x04.toByte()) {
+            rowerLevel.value = null
+            error.value = s(R.string.rower_refused_level, d[2].toInt())
+        }
+    }
+
+    private fun scheduleRowerRetry() {
+        if (rowerWanted == null) return
+        rowerRetry?.cancel()
+        rowerRetry = scope.launch {
+            delay(4000)
+            if (rowerWanted != null && rowerState.value == LinkState.Off) openRower()
+        }
+    }
+
+    /** Autre sport : coupe le rameur et arrête de le chercher, sans l'oublier. */
+    fun pauseRower() {
+        rowerWanted = null
+        rowerRetry?.cancel()
+        rowerLink?.close(notify = false)
+        rowerLink = null
+        rowerState.value = LinkState.Off
+        error.value = null
+    }
+
+    fun disconnectRower() {
+        pauseRower()
+        rowerName.value = null
+        saved.edit().remove("r_addr").remove("r_name").apply()
     }
 
     // ─────────── Montre (fréquence cardiaque) ───────────

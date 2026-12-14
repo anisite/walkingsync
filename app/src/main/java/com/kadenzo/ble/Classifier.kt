@@ -2,7 +2,7 @@ package com.kadenzo.ble
 
 import java.util.UUID
 
-enum class Kind { Treadmill, HeartRate, Machine, Other }
+enum class Kind { Treadmill, Rower, HeartRate, Machine, Other }
 
 data class Guess(val kind: Kind, val reason: String)
 
@@ -20,6 +20,7 @@ object Classifier {
     private val CYCLING_POWER = u16(0x1818)
 
     private val treadmillNames = listOf("walkingpad", "kingsmith", "ks-")
+    private val rowerNames = listOf("q1s", "rower", "rameur", "mrk-r", "merach-r")
     private val hrNames = listOf("huawei band", "huawei watch", "band ", "watch", "heart", "hrm", "polar", "tickr", "garmin", "coospo", "mi smart band", "amazfit")
 
     fun classify(name: String?, services: List<UUID>): Guess {
@@ -28,6 +29,8 @@ object Classifier {
         // 1. Les services annoncés sont les indices les plus solides.
         if (HR in services) return Guess(Kind.HeartRate, "Diffuse la fréquence cardiaque (service 180D)")
         if (KS in services) return Guess(Kind.Treadmill, "Protocole de tapis KingSmith (service FE00)")
+        // Un rameur annonce le même service qu'un tapis (FTMS) : seul son nom permet de les distinguer avant connexion.
+        if (rowerNames.any { n.contains(it) }) return Guess(Kind.Rower, "Le nom ressemble à un rameur")
         if (FTMS in services) {
             return if (CYCLING_SPEED in services || CYCLING_POWER in services)
                 Guess(Kind.Machine, "Appareil de sport avec cyclisme (vélo ou home-trainer ?)")

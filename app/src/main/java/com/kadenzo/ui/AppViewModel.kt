@@ -11,7 +11,11 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kadenzo.Graph
+import com.kadenzo.ble.RowerSample
 import com.kadenzo.ble.TreadmillSample
+import com.kadenzo.session.RowDescription
+import com.kadenzo.session.WalkDescription
+import com.kadenzo.session.formatPace
 import com.kadenzo.session.Summary
 import com.kadenzo.session.TcxWriter
 import com.kadenzo.session.PendingSession
@@ -40,7 +44,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-enum class Screen { Home, Profile, Connect, Session, Summary, BikeDebug, BikeSetup, BikeRide, BikeSummary }
+enum class Screen { Home, Profile, Connect, RowSetup, Session, Summary, BikeDebug, BikeSetup, BikeRide, BikeSummary }
 
 sealed interface UploadState {
     data object Idle : UploadState
@@ -76,7 +80,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             Screen.Session -> {
                 val l = recorder.live.value
-                WalkingService.update(
+                if (l.rowing) WalkingService.update(
+                    ctx, s(R.string.row_notification, formatDuration(l.elapsedS)),
+                    s(R.string.row_notification_detail, l.distanceM.roundToInt(), formatPace(l.paceS), l.hr ?: "—"),
+                ) else WalkingService.update(
                     ctx, s(R.string.walk, formatDuration(l.elapsedS)),
                     s(R.string.km_km_h_hr, formatKm(l.distanceM), formatSpeed(l.speedKmh), l.hr ?: "—"),
                 )
@@ -85,7 +92,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     val sport = MutableStateFlow(
-        if (Graph.prefs.getString("sport", "walk") == "bike") Sport.Bike else Sport.Walk,
+        Sport.entries.firstOrNull { it.key == Graph.prefs.getString("sport", null) } ?: Sport.Walk,
     )
 
     fun goHome() { screen.value = Screen.Home }
@@ -95,9 +102,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun chooseSport(s: Sport) {
         homeNotice.value = null
         sport.value = s
-        Graph.prefs.edit().putString("sport", if (s == Sport.Bike) "bike" else "walk").apply()
-        if (s == Sport.Bike) ble.pauseTreadmill() else ble.restoreTreadmill()
-        screen.value = if (s == Sport.Bike) Screen.BikeSetup else Screen.Connect
+        Graph.prefs.edit().putString("sport", s.key).apply()
+        // Seule la machine du sport choisi reste connectée.
+        if (s == Sport.Walk) ble.restoreTreadmill() else ble.pauseTreadmill()
+        if (s == Sport.Row) ble.restoreRower() else ble.pauseRower()
+        screen.value = when (s) {
+            Sport.Walk -> Screen.Connect
+            Sport.Bike -> Screen.BikeSetup
+            Sport.Row -> Screen.RowSetup
+        }
     }
 
     /** Touche « retour » d'Android : revient à l'accueil, sauf pendant une séance (évite l'arrêt par erreur). */
@@ -219,6 +232,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         when (r) {
             is PendingSession.Walk -> {
                 demo.value = false
+                adaptTitle(r.summary.rowing)
                 summary.value = r.summary
                 walkFileId = r.id
                 upload.value = UploadState.Idle
@@ -249,6 +263,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { recoveries.value = PendingSession.loadAll(getApplication()) }
         viewModelScope.launch { ble.beltSpeed.collect { if (it >= 0.1) beltStarting.value = false } }
         viewModelScope.launch { ble.treadmill.collect { if (!demo.value) recorder.onTreadmill(it) } }
+        viewModelScope.launch { ble.rower.collect { if (!demo.value) recorder.onRower(it) } }
         viewModelScope.launch { ble.heartRate.collect { if (!demo.value) recorder.onHeartRate(it) } }
         viewModelScope.launch {
             while (isActive) {
@@ -322,11 +337,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startSession(useDemo: Boolean = false) {
         demo.value = useDemo
-        recorder.start()
+        val rowing = sport.value == Sport.Row
+        recorder.start(rowing)
         upload.value = UploadState.Idle
         screen.value = Screen.Session
         WalkingService.start(getApplication())
-        if (useDemo) startDemo()
+        if (useDemo) { if (rowing) startRowDemo() else startDemo() }
+    }
+
+    /** Rameur simulé. */
+    private fun startRowDemo() {
+        demoJob?.cancel()
+        demoJob = viewModelScope.launch {
+            var t = 0
+            var dist = 0.0
+            var strokes = 0.0
+            while (isActive) {
+                val rate = 24 + 2 * sin(t / 20.0)
+                val pace = (150 - 8 * sin(t / 20.0)).roundToInt()
+                dist += 500.0 / pace
+                strokes += rate / 60
+                recorder.onRower(RowerSample(rate, strokes.toInt(), dist, pace, (95 + 15 * sin(t / 20.0)).roundToInt()))
+                recorder.onHeartRate((118 + 10 * sin(t / 15.0)).toInt())
+                t++
+                delay(1000)
+            }
+        }
     }
 
     /** Données simulées pour essayer l'interface sans tapis ni montre. */
@@ -377,7 +413,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         when (runAction()) {
             // En mode simulé, on ne touche pas au vrai tapis.
             RunAction.Pause -> { recorder.pause(); if (!demo.value) { beltStarting.value = false; ble.treadmillStop() } }
-            RunAction.Resume -> { recorder.resume(); if (!demo.value && ble.beltSpeed.value < 0.1) startBelt() }
+            RunAction.Resume -> { recorder.resume(); if (!demo.value && !recorder.live.value.rowing && ble.beltSpeed.value < 0.1) startBelt() }
             RunAction.Start -> if (!demo.value) startBelt()
             RunAction.Starting -> {}
         }
@@ -390,6 +426,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         WalkingService.stop(getApplication())
         val s = recorder.finish()
         if (!demo.value && s.durationS < PendingSession.MIN_DURATION_S) { deletePending(walkFileId); walkFileId = null; dropShortSession(); return }
+        adaptTitle(s.rowing)
         summary.value = s
         if (!demo.value) {
             // Le résumé reste sauvegardé tant qu'il n'est pas envoyé à Strava ou fermé : un plantage ne le fait pas perdre.
@@ -401,13 +438,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (stravaAuto.value && stravaLinked.value && !demo.value) sendToStrava()
     }
 
+    /** Le titre par défaut suit le sport ; un titre écrit à la main est gardé. */
+    private fun adaptTitle(rowing: Boolean) {
+        val walk = s(R.string.desk_walk)
+        val row = s(R.string.rower)
+        if (rowing && title.value == walk) title.value = row
+        if (!rowing && title.value == row) title.value = walk
+    }
+
     fun sendToStrava() {
         val s = summary.value ?: return
         upload.value = UploadState.Sending
         viewModelScope.launch {
             upload.value = try {
-                UploadState.Done(strava.upload(TcxWriter.write(s), title.value.ifBlank { s(R.string.treadmill_walk) }, description = com.kadenzo.session.WalkDescription.of(s)))
-                    .also { deletePending(walkFileId); walkFileId = null }
+                val url = strava.upload(
+                    TcxWriter.write(s),
+                    title.value.ifBlank { s(if (s.rowing) R.string.rower else R.string.treadmill_walk) },
+                    sportType = if (s.rowing) "Rowing" else "Walk",
+                    description = if (s.rowing) RowDescription.of(s) else WalkDescription.of(s),
+                )
+                UploadState.Done(url).also { deletePending(walkFileId); walkFileId = null }
             } catch (e: Exception) {
                 UploadState.Failed(e.message ?: s(R.string.upload_failed))
             }

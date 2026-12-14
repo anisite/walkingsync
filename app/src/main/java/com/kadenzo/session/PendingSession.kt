@@ -51,10 +51,13 @@ object PendingSession {
     fun walkToJson(s: Summary): String {
         val pts = JSONArray()
         s.points.forEach { p ->
-            pts.put(JSONArray().put(p.time.toEpochMilli()).put(p.elapsedS).put(r1(p.distanceM)).put(r2(p.speedKmh)).put(p.hr ?: -1))
+            val a = JSONArray().put(p.time.toEpochMilli()).put(p.elapsedS).put(r1(p.distanceM)).put(r2(p.speedKmh)).put(p.hr ?: -1)
+            if (s.rowing) a.put(p.cadence ?: -1).put(p.powerW ?: -1)
+            pts.put(a)
         }
         return JSONObject().put("v", 1).put("kind", "walk")
             .put("start", s.start.toEpochMilli()).put("dur", s.durationS).put("dist", r1(s.distanceM)).put("kcal", s.kcal)
+            .put("rowing", s.rowing).put("strokes", s.strokes)
             .put("pts", pts).toString()
     }
 
@@ -82,7 +85,10 @@ object PendingSession {
             "walk" -> {
                 val points = (0 until pts.length()).map { i ->
                     val a = pts.getJSONArray(i)
-                    Point(Instant.ofEpochMilli(a.getLong(0)), a.getInt(1), a.getDouble(2), a.getDouble(3), a.getInt(4).takeIf { it >= 0 })
+                    Point(
+                        Instant.ofEpochMilli(a.getLong(0)), a.getInt(1), a.getDouble(2), a.getDouble(3), a.getInt(4).takeIf { it >= 0 },
+                        a.optInt(5, -1).takeIf { it >= 0 }, a.optInt(6, -1).takeIf { it >= 0 },
+                    )
                 }
                 val hrs = points.mapNotNull { it.hr }
                 Walk(
@@ -91,6 +97,7 @@ object PendingSession {
                         start = start, durationS = o.getInt("dur"), distanceM = o.getDouble("dist"),
                         avgHr = hrs.takeIf { it.isNotEmpty() }?.average()?.toInt(), maxHr = hrs.maxOrNull(),
                         kcal = o.getInt("kcal"), points = points,
+                        rowing = o.optBoolean("rowing"), strokes = o.optInt("strokes"),
                     ),
                 )
             }

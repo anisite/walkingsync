@@ -75,6 +75,8 @@ class GattLink(
             reads.add(Uuids.GAP_SERVICE to Uuids.DEVICE_NAME)
             reads.add(Uuids.DIS_SERVICE to Uuids.MODEL_NUMBER)
             reads.add(Uuids.DIS_SERVICE to Uuids.MANUFACTURER)
+            reads.add(Uuids.FTMS_SERVICE to Uuids.FTMS_RESISTANCE_RANGE)
+            reads.add(Uuids.FTMS_SERVICE to Uuids.FTMS_FEATURE)
             // Autres champs « Device Information » : numéro de série, révisions matérielle / logicielle…
             for (id in listOf(0x2A23, 0x2A25, 0x2A26, 0x2A27, 0x2A28)) {
                 reads.add(Uuids.DIS_SERVICE to UUID.fromString(String.format("%08x-0000-1000-8000-00805f9b34fb", id)))
@@ -86,12 +88,16 @@ class GattLink(
         val cccd = c?.getDescriptor(Uuids.CCCD)
         if (c == null || cccd == null) { subscribeNext(g); return }
         g.setCharacteristicNotification(c, true)
+        // Certaines caractéristiques (le point de contrôle FTMS) répondent par « indication » et non par « notification ».
+        val indicate = c.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY == 0 &&
+            c.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0
+        val enable = if (indicate) BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
         if (Build.VERSION.SDK_INT >= 33) {
-            g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+            g.writeDescriptor(cccd, enable)
         } else {
             @Suppress("DEPRECATION")
             run {
-                cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                cccd.value = enable
                 g.writeDescriptor(cccd)
             }
         }

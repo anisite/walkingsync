@@ -9,11 +9,35 @@ data class TreadmillSample(
     val steps: Int?,
 )
 
+/**
+ * Mesures d'un rameur. Un champ null = absent de la trame : certains rameurs répartissent les champs
+ * sur plusieurs notifications, qu'on fusionne avec [over].
+ */
+data class RowerSample(
+    val strokeRate: Double? = null,   // coups par minute
+    val strokes: Int? = null,         // compteur de coups
+    val distanceM: Double? = null,    // compteur de distance (m)
+    val paceS: Int? = null,           // allure : secondes pour 500 m
+    val powerW: Int? = null,
+    val kcal: Int? = null,            // compteur d'énergie du rameur
+    val resistance: Int? = null,
+    val elapsedS: Int? = null,
+) {
+    /** Complète cette trame avec les dernières valeurs connues. */
+    fun over(old: RowerSample?) = if (old == null) this else RowerSample(
+        strokeRate ?: old.strokeRate, strokes ?: old.strokes, distanceM ?: old.distanceM, paceS ?: old.paceS,
+        powerW ?: old.powerW, kcal ?: old.kcal, resistance ?: old.resistance, elapsedS ?: old.elapsedS,
+    )
+}
+
 private fun uuid16(v: Int) = UUID.fromString(String.format("%08x-0000-1000-8000-00805f9b34fb", v))
 
 object Uuids {
     val FTMS_SERVICE = uuid16(0x1826)
     val FTMS_TREADMILL_DATA = uuid16(0x2ACD)
+    val FTMS_ROWER_DATA = uuid16(0x2AD1)
+    val FTMS_RESISTANCE_RANGE = uuid16(0x2AD6)
+    val FTMS_FEATURE = uuid16(0x2ACC)      // capacités de la machine
     val FTMS_CONTROL = uuid16(0x2AD9)      // Fitness Machine Control Point
     val HR_SERVICE = uuid16(0x180D)
     val HR_MEASUREMENT = uuid16(0x2A37)
@@ -59,6 +83,33 @@ object Ftms {
         if ((flags and 0x0200) != 0) { if (!r.has(1)) return null; r.skip(1) }               // métabolique
         if ((flags and 0x0400) != 0) { if (!r.has(2)) return null; elapsed = r.u16() }       // s
         return TreadmillSample(speed, dist, elapsed, null)
+    }
+}
+
+/** Fitness Machine Service, caractéristique « Rower Data » (0x2AD1). */
+object FtmsRower {
+    fun parse(d: ByteArray): RowerSample? {
+        val r = Reader(d)
+        if (!r.has(2)) return null
+        val flags = r.u16()
+        fun on(bit: Int) = flags and (1 shl bit) != 0
+        var rate: Double? = null; var strokes: Int? = null; var dist: Double? = null; var pace: Int? = null
+        var power: Int? = null; var resistance: Int? = null; var kcal: Int? = null; var elapsed: Int? = null
+
+        // Bit 0 à zéro : la cadence et le nombre de coups sont présents (sens inversé par rapport aux autres bits).
+        if (!on(0)) { if (!r.has(3)) return null; rate = r.u8() * 0.5; strokes = r.u16() }
+        if (on(1)) { if (!r.has(1)) return null; r.skip(1) }                                  // cadence moyenne
+        if (on(2)) { if (!r.has(3)) return null; dist = r.u24().toDouble() }                  // m
+        if (on(3)) { if (!r.has(2)) return null; pace = r.u16().takeIf { it != 0xFFFF } }     // s / 500 m
+        if (on(4)) { if (!r.has(2)) return null; r.skip(2) }                                  // allure moyenne
+        if (on(5)) { if (!r.has(2)) return null; power = r.u16().toShort().toInt() }          // W
+        if (on(6)) { if (!r.has(2)) return null; r.skip(2) }                                  // puissance moyenne
+        if (on(7)) { if (!r.has(2)) return null; resistance = r.u16().toShort().toInt() }
+        if (on(8)) { if (!r.has(5)) return null; kcal = r.u16().takeIf { it != 0xFFFF }; r.skip(3) }
+        if (on(9)) { if (!r.has(1)) return null; r.skip(1) }                                  // FC du rameur
+        if (on(10)) { if (!r.has(1)) return null; r.skip(1) }                                 // métabolique
+        if (on(11)) { if (!r.has(2)) return null; elapsed = r.u16() }                         // s
+        return RowerSample(rate, strokes, dist, pace, power, kcal, resistance, elapsed)
     }
 }
 
@@ -123,6 +174,16 @@ object FtmsCmd {
     val REQUEST_CONTROL = byteArrayOf(0x00)
     val START = byteArrayOf(0x07)
     val STOP = byteArrayOf(0x08, 0x01)
+    /** Niveau de résistance cible (la machine reçoit des dixièmes, sur un octet). */
+    fun resistance(level: Int) = byteArrayOf(0x04, (level * 10).coerceIn(0, 255).toByte())
+    /** Lit « Supported Resistance Level Range » (minimum, maximum, pas, en dixièmes) ; null si illisible. */
+    fun resistanceRange(d: ByteArray): IntRange? {
+        if (d.size < 4) return null
+        fun s16(i: Int) = ((d[i].toInt() and 0xFF) or (d[i + 1].toInt() shl 8))
+        val min = s16(0) / 10
+        val max = s16(2) / 10
+        return if (min >= 0 && max > min) min..max else null
+    }
     /** Vitesse cible, en 0,01 km/h. */
     fun speed(kmh: Double): ByteArray {
         val v = (kmh * 100).toInt().coerceIn(0, 0xFFFF)

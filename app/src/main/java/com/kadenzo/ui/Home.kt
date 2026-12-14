@@ -25,7 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-enum class Sport { Walk, Bike }
+/** [key] : valeur mémorisée dans les préférences. */
+enum class Sport(val key: String) { Walk("walk"), Bike("bike"), Row("row") }
 
 /** Accueil : choix du sport, accès au profil. */
 @Composable
@@ -65,15 +66,24 @@ fun HomeScreen(vm: AppViewModel) {
                 selected = sport == Sport.Bike, modifier = m,
             ) { vm.chooseSport(Sport.Bike) }
         }
+        val rowCard: @Composable (Modifier) -> Unit = { m ->
+            SportCard(
+                title = s(R.string.rower),
+                detail = s(R.string.rower_watch_strava),
+                selected = sport == Sport.Row, modifier = m,
+            ) { vm.chooseSport(Sport.Row) }
+        }
         if (isLandscape()) {
-            // en paysage, les deux sports côte à côte
+            // en paysage, les sports côte à côte
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 walkCard(Modifier.weight(1f))
                 bikeCard(Modifier.weight(1f))
+                rowCard(Modifier.weight(1f))
             }
         } else {
             walkCard(Modifier)
             bikeCard(Modifier)
+            rowCard(Modifier)
             Spacer(Modifier.weight(1f))
         }
 
@@ -102,7 +112,7 @@ private fun SportCard(title: String, detail: String, selected: Boolean, modifier
 private fun RecoveryCard(r: com.kadenzo.session.PendingSession.Recovered, onOpen: () -> Unit, onDiscard: () -> Unit) {
     var confirm by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val kind = when (r) {
-        is com.kadenzo.session.PendingSession.Walk -> s(R.string.treadmill_walk)
+        is com.kadenzo.session.PendingSession.Walk -> s(if (r.summary.rowing) R.string.rower else R.string.treadmill_walk)
         is com.kadenzo.session.PendingSession.Bike -> s(R.string.bike_2, r.type.label.lowercase())
     }
     val date = java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)

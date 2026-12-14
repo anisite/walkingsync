@@ -49,10 +49,14 @@ fun PipScreen(vm: AppViewModel) {
             }
             Screen.Session -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(formatKm(live.distanceM), color = Ink, fontSize = 44.sp, fontWeight = FontWeight.Bold)
-                    Text(" km", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(if (live.rowing) com.kadenzo.session.formatPace(live.paceS) else formatKm(live.distanceM), color = Ink, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                    Text(if (live.rowing) " /500 m" else " km", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(bottom = 6.dp))
                 }
-                Text(s(R.string.km_h_hr, formatSpeed(if (demo) live.speedKmh else belt), live.hr ?: "—"), color = Ink, fontSize = 14.sp, maxLines = 1)
+                Text(
+                    if (live.rowing) s(R.string.row_pip, live.distanceM.toInt(), live.strokeRate ?: "—", live.hr ?: "—")
+                    else s(R.string.km_h_hr, formatSpeed(if (demo) live.speedKmh else belt), live.hr ?: "—"),
+                    color = Ink, fontSize = 14.sp, maxLines = 1,
+                )
                 Text(
                     if (live.paused) s(R.string.paused) else formatDuration(live.elapsedS),
                     color = if (live.paused) Heart else Accent, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,

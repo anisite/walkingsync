@@ -251,6 +251,7 @@ internal fun DeviceRow(label: String, name: String, state: LinkState, onDisconne
 @Composable
 fun SessionScreen(vm: AppViewModel) {
     val live by vm.recorder.live.collectAsState()
+    if (live.rowing) { RowSessionScreen(vm); return }
     val tState by vm.ble.treadmillState.collectAsState()
     val hState by vm.ble.hrState.collectAsState()
     val demo by vm.demo.collectAsState()
@@ -362,6 +363,14 @@ fun SummaryScreen(vm: AppViewModel) {
                 Stat(s(R.string.duration_2), formatDuration(sum.durationS))
                 Stat(s(R.string.avg_hr), sum.avgHr?.let { "$it bpm" } ?: "—")
                 Stat("Calories", sum.kcal.toString())
+            }
+            if (sum.rowing) {
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Stat(s(R.string.avg_pace), com.kadenzo.session.formatPace(sum.avgPaceS))
+                    Stat(s(R.string.stroke_rate), sum.avgCadence?.toString() ?: "—")
+                    Stat(s(R.string.avg_power), sum.avgPower?.let { "$it W" } ?: "—")
+                }
             }
             Spacer(Modifier.height(12.dp))
             HrChart(sum.points.mapNotNull { it.hr })

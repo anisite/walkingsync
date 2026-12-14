@@ -165,7 +165,7 @@ fun BikeSetupScreen(vm: AppViewModel, onScan: () -> Unit) {
 
 /** Montre (FC) et Strava : visibles dès la préparation de la séance, pour les connecter / lier avant de partir. */
 @Composable
-private fun WatchAndStravaCard(vm: AppViewModel) {
+internal fun WatchAndStravaCard(vm: AppViewModel) {
     val ble = vm.ble
     val hState by ble.hrState.collectAsState()
     val hName by ble.hrName.collectAsState()

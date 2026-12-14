@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted.values.all { it }) {
-            vm.ble.restoreLast(withTreadmill = vm.sport.value == com.kadenzo.ui.Sport.Walk)
+            restoreDevices()
             if (scanRequested || !vm.ble.hasSaved()) vm.ble.startScan()
         } else {
             vm.ble.error.value = s(R.string.allow_bluetooth_nearby_devices_to)
@@ -50,6 +50,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun restoreDevices() = vm.ble.restoreLast(
+        withTreadmill = vm.sport.value == com.kadenzo.ui.Sport.Walk,
+        withRower = vm.sport.value == com.kadenzo.ui.Sport.Row,
+    )
 
     private fun requiredPermissions(): Array<String> {
         val list = mutableListOf<String>()
@@ -89,7 +94,7 @@ class MainActivity : ComponentActivity() {
         if (requiredPermissions().any { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }) {
             permissionLauncher.launch(requiredPermissions())
         } else {
-            vm.ble.restoreLast(withTreadmill = vm.sport.value == com.kadenzo.ui.Sport.Walk)   // reconnecte les derniers appareils utilisés
+            restoreDevices()   // reconnecte les derniers appareils utilisés
         }
         setContent {
             WsTheme {
@@ -110,6 +115,7 @@ class MainActivity : ComponentActivity() {
                         onHealth = { connectHealth() },
                     )
                     Screen.Home -> com.kadenzo.ui.HomeScreen(vm)
+                    Screen.RowSetup -> com.kadenzo.ui.RowSetupScreen(vm, onScan = { scanRequested = true; permissionLauncher.launch(requiredPermissions()) })
                     Screen.Profile -> com.kadenzo.ui.ProfileScreen(vm, onHealth = { connectHealth() })
                     Screen.BikeSetup -> com.kadenzo.ui.BikeSetupScreen(vm, onScan = { scanRequested = true; permissionLauncher.launch(requiredPermissions()) })
                     Screen.BikeRide -> com.kadenzo.ui.BikeRideScreen(vm)
