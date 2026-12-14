@@ -81,8 +81,6 @@
     <string name="estimated_ftp_not_measured_adjusted">"FTP estimé, pas mesuré : ajusté après chaque séance de vélo selon ton ressenti."</string>
     <string name="estimated_ftp_w_bars_target">"FTP estimé %1$s W · barres : puissance cible"</string>
     <string name="estimated_ftp_w_w">"FTP estimé : %1$s W → %2$s W"</string>
-    <string name="estimated_max_hr_bpm_220">"FC max estimée : %1$s bpm (220 − âge). Approximatif : sert à la limite de sécurité du vélo."</string>
-    <string name="estimated_max_hr_bpm_220_2">"FC max estimée : %1$s bpm (220 − âge, approximatif). Si ta FC atteint %2$s bpm, "</string>
     <string name="every_turn_counts_go">"Chaque tour compte! Vas-y!"</string>
     <string name="fat_burn">"Brûle-graisse"</string>
     <string name="felt">" (ressenti : %1$s)"</string>
@@ -347,4 +345,86 @@
     <string name="rower_refused_level">"Le rameur a refusé le réglage de la force (code %1$s)."</string>
     <string name="rower_connect_for_level">"Connecte le rameur pour régler la force."</string>
     <string name="rower_no_reply">"Le rameur n’a pas répondu au réglage de la force."</string>
+
+    <!-- FC max -->
+    <string name="hr_max_info">"FC max utilisée : %1$s bpm (%2$s). Sert aux zones de FC et à la sécurité du vélo."</string>
+    <string name="hr_max_safety">"FC max : %1$s bpm (%3$s). Si ta FC atteint %2$s bpm, "</string>
+    <string name="hr_max_src_tanaka">"estimation de Tanaka : 208 − 0,7 × âge, à ±10 bpm près"</string>
+    <string name="hr_max_src_measured">"valeur que tu as saisie"</string>
+    <string name="hr_max_measured_label">"FC max mesurée (facultatif)"</string>
+    <string name="hr_max_measured_hint">"Si tu connais ta vraie FC max (effort maximal), saisis-la : elle remplace l’estimation."</string>
+
+    <!-- Test de rampe -->
+    <string name="ramp_test">"Test de rampe"</string>
+    <string name="ramp_blurb" formatted="false">"Test de FTP : la puissance monte chaque minute jusqu'à ce que tu ne puisses plus suivre."</string>
+    <string name="ramp_describe">"5 min d’échauffement, puis départ à %1$s W et +%2$s W chaque minute jusqu’à l’épuisement. Le vélo tient la puissance (mode ERG). FTP = 75 %% de ta meilleure minute."</string>
+    <string name="ramp_level_title">"PENTE DE LA RAMPE"</string>
+    <string name="ramp_level_gentle">"Douce"</string>
+    <string name="ramp_level_standard">"Moyenne"</string>
+    <string name="ramp_level_strong">"Forte"</string>
+    <string name="ramp_level_hint">"Choisis la pente pour que le test dure 8 à 12 minutes de rampe : douce si tu débutes, forte si tu es déjà entraîné."</string>
+    <string name="ramp_warning">"Test maximal : fais-le reposé et en bonne santé, et arrête-toi au moindre malaise. Pendant ce test, la FC ne réduit pas la puissance."</string>
+    <string name="ramp_last_never">"Jamais testé : un test donne un FTP bien plus fiable qu’une estimation."</string>
+    <string name="ramp_last_today">"Dernier test : aujourd’hui."</string>
+    <string name="ramp_last_days">"Dernier test : il y a %1$s jours (à refaire toutes les 6 à 8 semaines)."</string>
+    <string name="ramp_message">"Palier à %1$s W : la puissance monte chaque minute. Continue tant que tu tiens la cadence, puis arrête-toi."</string>
+    <string name="ramp_phase">"Rampe"</string>
+    <string name="step_ramp">"Rampe %1$s"</string>
+    <string name="ramp_start_phrase">"Test de rampe. Roule le plus longtemps possible : la puissance monte chaque minute. Arrête-toi quand tu ne peux plus tenir."</string>
+    <string name="ramp_result_title">"RÉSULTAT DU TEST"</string>
+    <string name="ramp_result_value">"FTP : %1$s W"</string>
+    <string name="ramp_result_detail">"75 %% de ta meilleure minute (%1$s W)."</string>
+    <string name="ramp_result_none">"Test trop court pour calculer un FTP (il faut au moins 3 min de rampe). Ton FTP n’a pas changé."</string>
+    <string name="ramp_apply">"Adopter %1$s W"</string>
+    <string name="ramp_applied">"FTP mis à jour : %1$s W."</string>
+    <string name="ramp_hr_observed">"FC la plus haute atteinte : %1$s bpm."</string>
+    <string name="ramp_use_hr">"Utiliser comme FC max"</string>
+    <string name="ramp_hr_used">"FC max mise à jour."</string>
+    <string name="ramp_strava_title">"Kadenzo · test de rampe (%1$s min)"</string>
+    <string name="ramp_strava_result">"\nRésultat : meilleure minute %1$s W → FTP %2$s W"</string>
+    <string name="ramp_strava_hr">" · FC max atteinte %1$s bpm"</string>
+    <string name="ramp_strava_ftp">"\nFTP : %1$s → %2$s W"</string>
+    <string name="ramp_strava_no_result">"\nTest trop court : pas de résultat."</string>
+
+    <!-- Rameur guidé -->
+    <string name="row_step_warmup">"Échauffement"</string>
+    <string name="row_step_steady">"Endurance"</string>
+    <string name="row_step_block">"Bloc %1$s/%2$s"</string>
+    <string name="row_step_work">"Intervalle %1$s/%2$s"</string>
+    <string name="row_fmt_steady">"Endurance facile"</string>
+    <string name="row_fmt_steady_blurb" formatted="false">"Cadence basse (18–22 coups/min), FC 60–75 % de ta FC max, tu peux parler : la base de l'endurance."</string>
+    <string name="row_fmt_intervals">"Intervalles 4 × 4 min"</string>
+    <string name="row_fmt_intervals_blurb" formatted="false">"6 min d'échauffement, 2 à 4 efforts de 4 min (cadence 24–28, FC 85–95 %) séparés de 3 min de récupération, puis retour au calme."</string>
+    <string name="row_fmt_steprate">"Cadence par paliers"</string>
+    <string name="row_fmt_steprate_blurb" formatted="false">"Blocs de 3 min dont la cadence monte de 20 à 30 coups/min (puis redescend si la séance est longue), en gardant la même longueur de coup."</string>
+    <string name="row_fmt_technique">"Technique"</string>
+    <string name="row_fmt_technique_blurb" formatted="false">"Blocs de 3 min qui alternent cadence basse (16–18, force à chaque coup) et cadence normale (20–22, rythme), à effort modéré."</string>
+    <string name="row_cue_warmup">"Monte doucement : jambes, dos, bras à l’aller ; bras, dos, jambes au retour."</string>
+    <string name="row_cue_pickup">"Deux minutes qui réveillent : cadence un peu plus haute, coups plus francs."</string>
+    <string name="row_cue_steady">"Reste facile : tu dois pouvoir parler. Épaules relâchées, dos droit."</string>
+    <string name="row_cue_hard">"Effort dur mais propre : pousse avec les jambes, garde la technique."</string>
+    <string name="row_cue_rest">"Récupère en ramant tranquillement, respire profondément."</string>
+    <string name="row_cue_cooldown">"Retour au calme : rame doucement, laisse ta FC redescendre."</string>
+    <string name="row_cue_steprate">"Garde la même longueur de coup en montant la cadence."</string>
+    <string name="row_cue_low_rate">"Cadence basse : pousse fort avec les jambes, remonte lentement (le retour dure deux fois la poussée)."</string>
+    <string name="row_cue_normal_rate">"Rythme régulier : le retour dure deux fois la poussée, coups fluides."</string>
+    <string name="row_plan_title">"SÉANCE"</string>
+    <string name="row_plan_free">"Libre"</string>
+    <string name="row_plan_free_blurb">"Tu rames à ton rythme, sans consigne."</string>
+    <string name="row_plan_total">"Durée totale : %1$s min"</string>
+    <string name="row_plan_tip">"Repère : 1 à 2 séances dures par semaine, le reste en facile. Les cadences et zones de FC sont des repères, pas des prescriptions."</string>
+    <string name="row_guide_target">"Cadence %1$s–%2$s coups/min"</string>
+    <string name="row_guide_target_hr">" · FC %1$s–%2$s bpm"</string>
+    <string name="row_rate_high">"▲ Cadence trop haute"</string>
+    <string name="row_rate_low">"▼ Cadence trop basse"</string>
+    <string name="row_rate_ok">"✓ Cadence juste"</string>
+    <string name="row_hr_high">"FC au-dessus de la cible"</string>
+    <string name="row_hr_low">"FC sous la cible"</string>
+    <string name="row_hr_ok">"FC dans la cible"</string>
+    <string name="row_next">"Ensuite : %1$s"</string>
+    <string name="row_plan_done">"Plan terminé : tu peux terminer la séance."</string>
+    <string name="row_announce">"%1$s. Cadence %2$s à %3$s."</string>
+    <string name="row_say_high">"Ta cadence est trop haute, ralentis."</string>
+    <string name="row_say_low">"Ta cadence est trop basse, accélère un peu."</string>
+    <string name="row_plan_note">"Séance guidée : %1$s (%2$s min)"</string>
 </resources>

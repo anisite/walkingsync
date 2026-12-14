@@ -14,10 +14,12 @@ enum class SessionType(val label: String, val hard: Boolean, val blurb: String) 
     Long(s(R.string.long_intervals), true, s(R.string.n3_to_4_min_at)),
     Threshold(s(R.string.threshold_sweet_spot), true, s(R.string.n2_long_blocks_of_8)),
     Short(s(R.string.short_intervals), true, s(R.string.n1_min_at_100_of)),
-    Endurance(s(R.string.easy_endurance), false, s(R.string.comfortable_pace_55_to_65));
+    Endurance(s(R.string.easy_endurance), false, s(R.string.comfortable_pace_55_to_65)),
+    /** Test de FTP en rampe (ajouté en dernier : l'historique stocke le nom, mais garde l'ordre pour les anciennes entrées). */
+    Ramp(s(R.string.ramp_test), true, s(R.string.ramp_blurb));
 
-    /** Le prochain format dur dans la rotation Longs → Seuil → Courts → Longs. */
-    fun nextHard(): SessionType = when (this) { Long -> Threshold; Threshold -> Short; Short -> Long; Endurance -> Long }
+    /** Le prochain format dur dans la rotation Longs → Seuil → Courts → Longs (un test de rampe n'en fait pas partie). */
+    fun nextHard(): SessionType = when (this) { Long -> Threshold; Threshold -> Short; Short -> Long; Endurance -> Long; Ramp -> Long }
 }
 
 /** Générateurs de séances pour chaque format. Toutes durent exactement le temps demandé. */
@@ -28,11 +30,16 @@ object Formats {
         warmFractions.mapIndexed { i, f -> Step(60, f, "Échauffement ${i + 1}/5", cadence = 70 + 2 * i) }.toMutableList()
 
     /** [scale] ajuste l'intensité des efforts (par ex. 0,95 pour une séance allégée). */
-    fun generate(minutes: Int, type: SessionType, scale: Double = 1.0): List<Step> = when (type) {
+    fun generate(
+        minutes: Int, type: SessionType, scale: Double = 1.0,
+        /** Seulement pour la rampe : ses paliers sont en watts absolus, exprimés ici en fraction du FTP. */
+        ftp: Int = 100, rampLevel: RampLevel = RampLevel.Standard,
+    ): List<Step> = when (type) {
         SessionType.Long -> Planner.generate(minutes, 0.90 * scale)
         SessionType.Threshold -> threshold(minutes, 0.82 * scale)
         SessionType.Short -> short(minutes, (1.00 * scale).coerceAtMost(1.05))
         SessionType.Endurance -> endurance(minutes)
+        SessionType.Ramp -> RampTest.steps(rampLevel, ftp)
     }
 
     private fun threshold(minutes: Int, fraction: Double): List<Step> {

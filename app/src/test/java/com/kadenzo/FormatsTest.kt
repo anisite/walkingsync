@@ -12,7 +12,8 @@ import java.time.LocalDate
 class FormatsTest {
     init { TestStrings.install() }
     @Test fun everyFormatLastsExactlyTheRequestedTime() {
-        for (t in SessionType.entries) for (m in listOf(30, 35, 40, 45)) {
+        // Le test de rampe n'a pas de durée choisie : elle dépend de la pente (voir RampAndRowPlanTest).
+        for (t in SessionType.entries.filter { it != SessionType.Ramp }) for (m in listOf(30, 35, 40, 45)) {
             val steps = Formats.generate(m, t)
             assertEquals("$t $m min", m * 60, steps.sumOf { it.seconds })
             assertTrue("$t $m: toutes les étapes > 0 s", steps.all { it.seconds > 0 })

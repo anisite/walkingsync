@@ -32,6 +32,9 @@ object CoachScript {
     val enduranceStart = Phrase(s(R.string.easy_workout_today_pedal_comfortably), false)
     val endurance = Phrase(s(R.string.new_block_same_comfortable_pace), false)
     val cooldown = Phrase(s(R.string.cool_down_well_done_slow), false)
+    val rampStart = Phrase(s(R.string.ramp_start_phrase), false)
+    val rowRateHigh = Phrase(s(R.string.row_say_high), false)
+    val rowRateLow = Phrase(s(R.string.row_say_low), false)
 
     val pool = listOf(
         Phrase(s(R.string.come_on_come_on_come), true),
@@ -52,5 +55,5 @@ object CoachScript {
 
     /** Toutes les phrases fixes (hors annonces de palier, qui dépendent des watts). */
     fun fixed(): List<Phrase> =
-        listOf(thirty, ten, countdown, restSoon, hrHigh, finished, aborted, onTarget, warmup, cooldown) + pool
+        listOf(thirty, ten, countdown, restSoon, hrHigh, finished, aborted, onTarget, warmup, cooldown, rampStart, rowRateHigh, rowRateLow) + pool
 }

@@ -25,7 +25,7 @@ class Metronome(private val scope: CoroutineScope) {
             var next = System.nanoTime()
             var n = 0
             while (isActive) {
-                val bpm = rpm().coerceIn(30, 140)
+                val bpm = rpm().coerceIn(10, 140)   // 10 : cadence de coups d'un rameur lent
                 if (enabled()) {
                     tone?.startTone(if (n % 4 == 0) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP, 35)
                 }

@@ -56,6 +56,7 @@ fun coachMessage(st: RideState): String {
         st.stepLabel.startsWith("Échauff") -> s(R.string.warm_up_raise_the_cadence)
         st.stepLabel.startsWith("Retour") -> s(R.string.cool_down_the_work_is)
         st.stepLabel.startsWith("Endurance") -> s(R.string.easy_pace_you_should_be)
+        com.kadenzo.workout.RampTest.isRampStep(st.stepLabel) -> s(R.string.ramp_message, st.targetW)
         else -> s(R.string.keep_going)
     }
 }
@@ -163,6 +164,7 @@ fun BikeRideScreen(vm: AppViewModel) {
         st.isWork -> "Effort"
         st.stepLabel.startsWith("Récup") -> s(R.string.rest)
         st.stepLabel.startsWith("Endurance") -> "Endurance"
+        com.kadenzo.workout.RampTest.isRampStep(st.stepLabel) -> s(R.string.ramp_phase)
         else -> s(R.string.workout_in_progress)
     }
 

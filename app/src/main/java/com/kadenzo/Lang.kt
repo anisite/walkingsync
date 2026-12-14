@@ -36,6 +36,7 @@ fun stepName(label: String): String {
         label.startsWith("Récup") -> s(R.string.step_recovery)
         label.startsWith("Retour") -> s(R.string.step_cooldown)
         label.startsWith("Dernier palier") -> s(R.string.step_last)
+        label.startsWith("Rampe") -> s(R.string.step_ramp, label.removePrefix("Rampe").trim())
         else -> label
     }
 }

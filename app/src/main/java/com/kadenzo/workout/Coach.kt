@@ -39,7 +39,8 @@ object Coach {
             ?: return Recommendation(SessionType.Long, 1.0, s(R.string.first_workout_long_intervals_the))
 
         val days = today.toEpochDay() - last.epochDay
-        val lastHard = history.lastOrNull { it.type.hard }?.type
+        // Un test de rampe compte comme une séance dure (lendemain facile) mais ne fait pas avancer la rotation des formats.
+        val lastHard = history.lastOrNull { it.type.hard && it.type != SessionType.Ramp }?.type
         val nextHard = (lastHard ?: SessionType.Endurance).nextHard()
         val twoBad = history.size >= 2 && history.takeLast(2).all { it.bad }
 

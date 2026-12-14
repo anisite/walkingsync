@@ -112,6 +112,8 @@ class RideEngine(
     val ftp: Int,
     val steps: List<Step>,
     private val hrMax: Int,
+    /** Test de rampe : pas de réduction de puissance par la FC, et la séance s'arrête quand le pédalage s'effondre. */
+    private val ramp: Boolean = false,
     private val onState: (RideState) -> Unit,
 ) {
     private val total = steps.sumOf { it.seconds }
@@ -120,6 +122,8 @@ class RideEngine(
     private var lastSent = -1
     private var sinceSend = 0
     private var reduced = false
+    private var rampStages = 0
+    private val rampDetector = RampFailureDetector()
     private var dist = 0.0
     private val start: Instant = Instant.now()
 
@@ -151,7 +155,7 @@ class RideEngine(
         val remaining = acc + step.seconds - (elapsed - 1)
 
         // Sécurité : FC trop haute → puissance réduite
-        if (hr != null) {
+        if (hr != null && !ramp) {
             if (!reduced && hr >= (hrMax * 0.92).roundToInt()) { reduced = true; safetyTriggered = true }
             else if (reduced && hr <= (hrMax * 0.85).roundToInt()) reduced = false
         }
@@ -161,6 +165,8 @@ class RideEngine(
         }
 
         val live = bike.live.value
+        val inRamp = ramp && RampTest.isRampStep(step.label)
+        if (inRamp) rampStages = maxOf(rampStages, steps.take(idx + 1).count { RampTest.isRampStep(it.label) })
         val speed = live.speedKmh ?: 0.0
         dist += speed / 3.6
         points += BikePoint(Instant.now(), elapsed, dist, speed, live.powerW, live.cadenceRpm?.roundToInt(), hr)
@@ -182,13 +188,15 @@ class RideEngine(
             ),
         )
         if (elapsed >= total) finish(false)
+        else if (inRamp && rampDetector.update(targetW, live.powerW, live.cadenceRpm)) finish(false)
     }
 
     /** Arrêt (d'urgence ou fin de séance). */
     fun finish(byUser: Boolean) {
         if (finished) return
         finished = true
-        aborted = byUser
+        // Une rampe se termine toujours en s'arrêtant : ce n'est un abandon que si on n'est jamais arrivé à la rampe.
+        aborted = byUser && !(ramp && rampStages > 0)
         bike.stop()
         onState(RideState(starting = false, finished = true, aborted = byUser, elapsedS = elapsed, totalS = total, distanceM = dist))
     }

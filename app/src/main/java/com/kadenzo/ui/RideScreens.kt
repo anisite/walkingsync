@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import com.kadenzo.ble.LinkState
 import com.kadenzo.workout.FtpAdapter
 import com.kadenzo.workout.Formats
+import com.kadenzo.workout.RampLevel
+import com.kadenzo.workout.RampTest
 import com.kadenzo.workout.SessionType
 
 // ───────────────────────── Préparation ─────────────────────────
@@ -49,6 +51,10 @@ fun BikeSetupScreen(vm: AppViewModel, onScan: () -> Unit) {
     val hrWatch by vm.ble.hrState.collectAsState()
     val type by vm.sessionType.collectAsState()
     val rec by vm.recommendation.collectAsState()
+    val rampLevel by vm.rampLevel.collectAsState()
+    val testedDay by vm.ftpTestedDay.collectAsState()
+    val hrMaxMeasured by vm.hrMaxMeasured.collectAsState()
+    val isRamp = type == SessionType.Ramp
     val steps = vm.plan()
     val ready = bike != null && bikeState == LinkState.Connected
 
@@ -76,7 +82,7 @@ fun BikeSetupScreen(vm: AppViewModel, onScan: () -> Unit) {
                 }
                 if (bike == null) PickBike(vm, onScan)
             } else {
-                CardBox {
+                if (!isRamp) CardBox {
                     Text(s(R.string.duration), color = Muted, fontSize = 12.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,7 +126,28 @@ fun BikeSetupScreen(vm: AppViewModel, onScan: () -> Unit) {
             }
         }, right = {
             if (ready) {
-                CardBox {
+                if (isRamp) CardBox {
+                    Text(s(R.string.ramp_level_title), color = Muted, fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            RampLevel.Gentle to R.string.ramp_level_gentle,
+                            RampLevel.Standard to R.string.ramp_level_standard,
+                            RampLevel.Strong to R.string.ramp_level_strong,
+                        ).forEach { (l, label) ->
+                            BigButton(s(label), Modifier.weight(1f), primary = l == rampLevel) { vm.setRampLevel(l) }
+                        }
+                    }
+                    Text(RampTest.describe(rampLevel), color = Ink, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text(s(R.string.ramp_level_hint), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        testedDay?.let { d ->
+                            val days = (java.time.LocalDate.now().toEpochDay() - d).toInt()
+                            if (days <= 0) s(R.string.ramp_last_today) else s(R.string.ramp_last_days, days)
+                        } ?: s(R.string.ramp_last_never),
+                        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
+                    )
+                } else CardBox {
                     Text(s(R.string.workout), color = Muted, fontSize = 12.sp)
                     Spacer(Modifier.height(6.dp))
                     Text(Formats.describe(steps, ftp), color = Ink, fontSize = 15.sp)
@@ -138,9 +165,14 @@ fun BikeSetupScreen(vm: AppViewModel, onScan: () -> Unit) {
                         TextButton(onClick = { vm.openProfile() }) { Text(s(R.string.profile), color = Accent) }
                     }
                     Text(
-                        s(R.string.estimated_max_hr_bpm_220_2, vm.hrMax(), (vm.hrMax() * 0.92).toInt()) +
+                        if (isRamp) s(R.string.ramp_warning)
+                        else s(R.string.hr_max_safety, vm.hrMax(), (vm.hrMax() * 0.92).toInt(), vm.hrMaxSource()) +
                             s(R.string.power_is_reduced_to_50, (vm.hrMax() * 0.85).toInt()),
-                        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp),
+                        color = if (isRamp) Heart else Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp),
+                    )
+                    if (isRamp) Text(
+                        s(R.string.hr_max_info, vm.hrMax(), vm.hrMaxSource()),
+                        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
                     )
                     if (hrWatch != LinkState.Connected) Text(
                         s(R.string.the_watch_is_not_connected),
@@ -205,6 +237,7 @@ fun BikeSummaryScreen(vm: AppViewModel) {
     val linked by vm.stravaLinked.collectAsState()
     val ctx = LocalContext.current
     val sum = s ?: return
+    val isRamp = vm.isRampSummary()
 
     Page {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -231,7 +264,7 @@ fun BikeSummaryScreen(vm: AppViewModel) {
             }
 
         }, right = {
-            CardBox {
+            if (isRamp) RampResultCard(vm) else CardBox {
                 Text(s(R.string.how_was_it), color = Muted, fontSize = 12.sp)
                 Spacer(Modifier.height(8.dp))
                 if (ftpAfter == null) {
@@ -285,6 +318,34 @@ fun BikeSummaryScreen(vm: AppViewModel) {
                     if (linked) vm.sendRideToStrava()
                     else vm.bikeUpload.value = UploadState.Failed(s(R.string.link_strava_from_the_connection))
                 }
+            }
+        }
+    }
+}
+
+/** Résultat du test de rampe : FTP calculé (75 % de la meilleure minute), à adopter ou non, et FC la plus haute atteinte. */
+@Composable
+private fun RampResultCard(vm: AppViewModel) {
+    val result by vm.rampResult.collectAsState()
+    val applied by vm.rampApplied.collectAsState()
+    val hrApplied by vm.rampHrApplied.collectAsState()
+    val ftp by vm.ftp.collectAsState()
+    val r = result
+    CardBox {
+        Text(s(R.string.ramp_result_title), color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        if (r == null) {
+            Text(s(R.string.ramp_result_none), color = Ink, fontSize = 14.sp)
+        } else {
+            Text(s(R.string.ramp_result_value, r.ftp), color = Accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(s(R.string.ramp_result_detail, r.bestMinuteW), color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            if (applied) Text(s(R.string.ramp_applied, ftp), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            else BigButton(s(R.string.ramp_apply, r.ftp), Modifier.fillMaxWidth()) { vm.applyRampResult() }
+            r.peakHr?.takeIf { it in com.kadenzo.workout.HrMax.valid }?.let { hr ->
+                Text(s(R.string.ramp_hr_observed, hr), color = Ink, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp))
+                if (hrApplied) Text(s(R.string.ramp_hr_used), color = Accent, fontSize = 13.sp)
+                else TextButton(onClick = { vm.applyRampHrMax() }) { Text(s(R.string.ramp_use_hr), color = Accent) }
             }
         }
     }

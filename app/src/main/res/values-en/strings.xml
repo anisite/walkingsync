@@ -80,8 +80,6 @@
     <string name="estimated_ftp_not_measured_adjusted">"Estimated FTP, not measured: adjusted after each bike workout based on how it felt."</string>
     <string name="estimated_ftp_w_bars_target">"Estimated FTP %1$s W · bars: target power"</string>
     <string name="estimated_ftp_w_w">"Estimated FTP: %1$s W → %2$s W"</string>
-    <string name="estimated_max_hr_bpm_220">"Estimated max HR: %1$s bpm (220 − age). Approximate: used for the bike's safety limit."</string>
-    <string name="estimated_max_hr_bpm_220_2">"Estimated max HR: %1$s bpm (220 − age, approximate). If your HR reaches %2$s bpm, "</string>
     <string name="every_turn_counts_go">"Every turn counts! Go!"</string>
     <string name="fat_burn">"Fat burn"</string>
     <string name="felt">" (felt: %1$s)"</string>
@@ -345,5 +343,87 @@
     <string name="rower_level">"ROWER RESISTANCE (%1$s to %2$s)"</string>
     <string name="rower_refused_level">"The rower rejected the resistance change (code %1$s)."</string>
     <string name="rower_connect_for_level">"Connect the rower to set the resistance."</string>
+    <!-- Max HR -->
+    <string name="hr_max_info">"Max HR used: %1$s bpm (%2$s). Used for HR zones and the bike's safety limit."</string>
+    <string name="hr_max_safety">"Max HR: %1$s bpm (%3$s). If your HR reaches %2$s bpm, "</string>
+    <string name="hr_max_src_tanaka">"Tanaka estimate: 208 − 0.7 × age, within ±10 bpm"</string>
+    <string name="hr_max_src_measured">"value you entered"</string>
+    <string name="hr_max_measured_label">"Measured max HR (optional)"</string>
+    <string name="hr_max_measured_hint">"If you know your true max HR (from an all-out effort), enter it: it replaces the estimate."</string>
+
+    <!-- Ramp test -->
+    <string name="ramp_test">"Ramp test"</string>
+    <string name="ramp_blurb" formatted="false">"FTP test: power rises every minute until you can no longer keep up."</string>
+    <string name="ramp_describe">"5 min warm-up, then start at %1$s W and add %2$s W every minute until exhaustion. The bike holds the power (ERG mode). FTP = 75%% of your best minute."</string>
+    <string name="ramp_level_title">"RAMP STEEPNESS"</string>
+    <string name="ramp_level_gentle">"Gentle"</string>
+    <string name="ramp_level_standard">"Medium"</string>
+    <string name="ramp_level_strong">"Steep"</string>
+    <string name="ramp_level_hint">"Pick the steepness so the ramp lasts 8 to 12 minutes: gentle if you are new, steep if you are already trained."</string>
+    <string name="ramp_warning">"All-out test: do it rested and in good health, and stop at the first sign of discomfort. During this test, HR does not reduce the power."</string>
+    <string name="ramp_last_never">"Never tested: a test gives a much more reliable FTP than an estimate."</string>
+    <string name="ramp_last_today">"Last test: today."</string>
+    <string name="ramp_last_days">"Last test: %1$s days ago (repeat every 6 to 8 weeks)."</string>
+    <string name="ramp_message">"Stage at %1$s W: power rises every minute. Keep going while you can hold the cadence, then stop."</string>
+    <string name="ramp_phase">"Ramp"</string>
+    <string name="step_ramp">"Ramp %1$s"</string>
+    <string name="ramp_start_phrase">"Ramp test. Ride as long as you can: the power rises every minute. Stop when you can't hold on."</string>
+    <string name="ramp_result_title">"TEST RESULT"</string>
+    <string name="ramp_result_value">"FTP: %1$s W"</string>
+    <string name="ramp_result_detail">"75%% of your best minute (%1$s W)."</string>
+    <string name="ramp_result_none">"Test too short to compute an FTP (at least 3 min of ramp needed). Your FTP is unchanged."</string>
+    <string name="ramp_apply">"Use %1$s W"</string>
+    <string name="ramp_applied">"FTP updated: %1$s W."</string>
+    <string name="ramp_hr_observed">"Highest HR reached: %1$s bpm."</string>
+    <string name="ramp_use_hr">"Use as max HR"</string>
+    <string name="ramp_hr_used">"Max HR updated."</string>
+    <string name="ramp_strava_title">"Kadenzo · ramp test (%1$s min)"</string>
+    <string name="ramp_strava_result">"\nResult: best minute %1$s W → FTP %2$s W"</string>
+    <string name="ramp_strava_hr">" · peak HR %1$s bpm"</string>
+    <string name="ramp_strava_ftp">"\nFTP: %1$s → %2$s W"</string>
+    <string name="ramp_strava_no_result">"\nTest too short: no result."</string>
+
+    <!-- Guided rowing -->
+    <string name="row_step_warmup">"Warm-up"</string>
+    <string name="row_step_steady">"Endurance"</string>
+    <string name="row_step_block">"Block %1$s/%2$s"</string>
+    <string name="row_step_work">"Interval %1$s/%2$s"</string>
+    <string name="row_fmt_steady">"Easy endurance"</string>
+    <string name="row_fmt_steady_blurb" formatted="false">"Low stroke rate (18–22 strokes/min), HR 60–75% of max, you can talk: the base of endurance."</string>
+    <string name="row_fmt_intervals">"4 × 4 min intervals"</string>
+    <string name="row_fmt_intervals_blurb" formatted="false">"6 min warm-up, 2 to 4 efforts of 4 min (rate 24–28, HR 85–95%) with 3 min recovery between, then cool-down."</string>
+    <string name="row_fmt_steprate">"Rate steps"</string>
+    <string name="row_fmt_steprate_blurb" formatted="false">"3 min blocks where the rate climbs from 20 to 30 strokes/min (then comes back down in a long session), keeping the same stroke length."</string>
+    <string name="row_fmt_technique">"Technique"</string>
+    <string name="row_fmt_technique_blurb" formatted="false">"3 min blocks alternating low rate (16–18, strength each stroke) and normal rate (20–22, rhythm), at moderate effort."</string>
+    <string name="row_cue_warmup">"Build gently: legs, back, arms on the drive; arms, back, legs on the recovery."</string>
+    <string name="row_cue_pickup">"Two minutes to wake up: slightly higher rate, crisper strokes."</string>
+    <string name="row_cue_steady">"Stay easy: you should be able to talk. Relaxed shoulders, straight back."</string>
+    <string name="row_cue_hard">"Hard but clean: push with the legs, keep your technique."</string>
+    <string name="row_cue_rest">"Recover by rowing gently, breathe deeply."</string>
+    <string name="row_cue_cooldown">"Cool down: row gently and let your HR come down."</string>
+    <string name="row_cue_steprate">"Keep the same stroke length as the rate goes up."</string>
+    <string name="row_cue_low_rate">"Low rate: push hard with the legs, come back slowly (the recovery takes twice as long as the drive)."</string>
+    <string name="row_cue_normal_rate">"Steady rhythm: the recovery takes twice as long as the drive, smooth strokes."</string>
+    <string name="row_plan_title">"WORKOUT"</string>
+    <string name="row_plan_free">"Free"</string>
+    <string name="row_plan_free_blurb">"Row at your own pace, no instructions."</string>
+    <string name="row_plan_total">"Total duration: %1$s min"</string>
+    <string name="row_plan_tip">"Rule of thumb: 1 to 2 hard sessions a week, the rest easy. Stroke rates and HR zones are guides, not prescriptions."</string>
+    <string name="row_guide_target">"Rate %1$s–%2$s strokes/min"</string>
+    <string name="row_guide_target_hr">" · HR %1$s–%2$s bpm"</string>
+    <string name="row_rate_high">"▲ Rate too high"</string>
+    <string name="row_rate_low">"▼ Rate too low"</string>
+    <string name="row_rate_ok">"✓ Rate on target"</string>
+    <string name="row_hr_high">"HR above target"</string>
+    <string name="row_hr_low">"HR below target"</string>
+    <string name="row_hr_ok">"HR on target"</string>
+    <string name="row_next">"Next: %1$s"</string>
+    <string name="row_plan_done">"Plan complete: you can finish the workout."</string>
+    <string name="row_announce">"%1$s. Rate %2$s to %3$s."</string>
+    <string name="row_say_high">"Your rate is too high, slow down."</string>
+    <string name="row_say_low">"Your rate is too low, speed up a little."</string>
+    <string name="row_plan_note">"Guided workout: %1$s (%2$s min)"</string>
+
     <string name="rower_no_reply">"The rower did not answer the resistance command."</string>
 </resources>

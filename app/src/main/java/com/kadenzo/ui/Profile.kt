@@ -59,6 +59,9 @@ fun ProfileScreen(vm: AppViewModel, onHealth: () -> Unit) {
     val ctx = LocalContext.current
     val kgPerLb = 0.45359237
 
+    val hrMaxMeasured by vm.hrMaxMeasured.collectAsState()
+    var hrMaxText by remember(hrMaxMeasured) { mutableStateOf(hrMaxMeasured?.toString() ?: "") }
+
     var heightText by remember(heightCm, lbs) {
         mutableStateOf(heightCm?.let { String.format(com.kadenzo.Lang.locale, "%.0f", if (lbs) it / 2.54 else it) } ?: "")
     }
@@ -160,10 +163,25 @@ fun ProfileScreen(vm: AppViewModel, onHealth: () -> Unit) {
                         ).also { it.datePicker.maxDate = System.currentTimeMillis() }.show()
                     }) { Text(if (birth == null) s(R.string.enter) else s(R.string.edit), color = Accent) }
                 }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = hrMaxText,
+                    onValueChange = { t ->
+                        val digits = t.filter { it.isDigit() }.take(3)
+                        hrMaxText = digits
+                        if (digits.isEmpty()) vm.setHrMaxMeasured(null)
+                        else digits.toIntOrNull()?.takeIf { it in com.kadenzo.workout.HrMax.valid }?.let { vm.setHrMaxMeasured(it) }
+                    },
+                    label = { Text(s(R.string.hr_max_measured_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Text(
-                    s(R.string.estimated_max_hr_bpm_220, vm.hrMax()),
+                    s(R.string.hr_max_info, vm.hrMax(), vm.hrMaxSource()),
                     color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
                 )
+                Text(s(R.string.hr_max_measured_hint), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     BigButton("−5", Modifier.weight(1f), primary = false) { vm.setFtp(ftp - 5) }

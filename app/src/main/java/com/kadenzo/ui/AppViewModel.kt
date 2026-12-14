@@ -30,7 +30,18 @@ import com.kadenzo.workout.LogEntry
 import com.kadenzo.workout.Recommendation
 import com.kadenzo.workout.SessionLog
 import com.kadenzo.workout.SessionType
+import com.kadenzo.workout.Band
+import com.kadenzo.workout.HrMax
 import com.kadenzo.workout.Planner
+import com.kadenzo.workout.RampLevel
+import com.kadenzo.workout.RampResult
+import com.kadenzo.workout.RampTest
+import com.kadenzo.workout.RowFormat
+import com.kadenzo.workout.RowGuide
+import com.kadenzo.workout.RowGuideState
+import com.kadenzo.workout.RowKind
+import com.kadenzo.workout.RowPlans
+import com.kadenzo.workout.RowStep
 import com.kadenzo.workout.RideEngine
 import com.kadenzo.workout.RideState
 import com.kadenzo.workout.RideSummary
@@ -231,6 +242,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         WalkingService.stop(getApplication())
         when (r) {
             is PendingSession.Walk -> {
+                rowPlanNote = null   // la note de plan appartient à la séance en cours, pas à une séance retrouvée
                 demo.value = false
                 adaptTitle(r.summary.rowing)
                 summary.value = r.summary
@@ -241,6 +253,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             is PendingSession.Bike -> {
                 rideType = r.type
                 rideSummary.value = r.summary
+                prepareRamp(r.summary)
                 rideFileId = r.id
                 ftpAfter.value = null
                 rideRating.value = null
@@ -269,6 +282,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             while (isActive) {
                 delay(1000)
                 recorder.tick()
+                updateRowGuide()
                 updateNotification()
                 if (++saveTick >= 15) { saveTick = 0; autosave() }
                 engine?.let {
@@ -342,7 +356,96 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         upload.value = UploadState.Idle
         screen.value = Screen.Session
         WalkingService.start(getApplication())
+        if (rowing) startRowGuide() else rowPlanNote = null
         if (useDemo) { if (rowing) startRowDemo() else startDemo() }
+    }
+
+    // ─── Rameur guidé : séance par paliers avec cadence et FC cibles, voix et bip de cadence ───
+    /** Format choisi pour le rameur (null : rame libre, sans consigne). */
+    val rowFormat = MutableStateFlow(RowFormat.entries.firstOrNull { it.name == Graph.prefs.getString("row_format", null) })
+    val rowMinutes = MutableStateFlow(Graph.prefs.getInt("row_minutes", 30))
+    /** État du guide pendant la séance (null : pas de séance guidée en cours). */
+    val rowGuide = MutableStateFlow<RowGuideState?>(null)
+    private var rowPlan: List<RowStep>? = null
+    private var rowPlanNote: String? = null
+    private var rowLastStep = -1
+    private var rowBadRateS = 0
+    private var rowLastHintAt = -100
+
+    fun chooseRowFormat(f: RowFormat?) {
+        rowFormat.value = f
+        if (f != null && rowMinutes.value !in f.durations) setRowMinutes(f.durations.minBy { kotlin.math.abs(it - rowMinutes.value) })
+        Graph.prefs.edit().putString("row_format", f?.name).apply()
+    }
+
+    fun setRowMinutes(m: Int) {
+        rowMinutes.value = m
+        Graph.prefs.edit().putInt("row_minutes", m).apply()
+    }
+
+    /** Le plan du format choisi, pour l'aperçu de la préparation (null : rame libre). */
+    fun rowPlanPreview(): List<RowStep>? = rowFormat.value?.let { RowPlans.generate(it, rowMinutes.value) }
+
+    private fun startRowGuide() {
+        val f = rowFormat.value
+        val plan = f?.let { RowPlans.generate(it, rowMinutes.value) }
+        rowPlan = plan
+        rowGuide.value = null
+        rowLastStep = -1; rowBadRateS = 0; rowLastHintAt = -100
+        spoken.clear()
+        rowPlanNote = if (f != null) s(R.string.row_plan_note, s(f.label), rowMinutes.value) else null
+        if (plan == null) return
+        // Bip de cadence : un tic par coup à la cadence cible (milieu de la plage), seulement pendant la séance guidée.
+        metronome.start(
+            rpm = { rowGuide.value?.let { (it.step.rateLo + it.step.rateHi) / 2 } ?: 20 },
+            enabled = { soundMode.value.beeps && screen.value == Screen.Session && rowGuide.value?.finished == false && !recorder.live.value.paused },
+        )
+    }
+
+    /** Appelé une fois par seconde, après l'enregistreur. */
+    private fun updateRowGuide() {
+        val plan = rowPlan ?: return
+        val l = recorder.live.value
+        if (screen.value != Screen.Session || !l.running || !l.rowing) return
+        val g = RowGuide.state(plan, l.elapsedS, l.strokeRate, l.hr, hrMax())
+        rowGuide.value = g
+        if (!l.paused) announceRow(g, l.elapsedS)
+    }
+
+    private fun announceRow(g: RowGuideState, elapsedS: Int) {
+        val mode = soundMode.value
+        if (g.finished) {
+            if (spoken.add("row-fin")) {
+                if (mode.beeps) metronome.announce(false)
+                if (mode.speaks) say(CoachScript.finished, interrupt = true)
+            }
+            return
+        }
+        if (g.stepIndex != rowLastStep) {
+            val first = rowLastStep == -1
+            rowLastStep = g.stepIndex
+            rowBadRateS = 0
+            if (mode.beeps && !first) metronome.announce(g.step.kind.hard)
+            if (mode.speaks) say(Phrase(s(R.string.row_announce, g.step.name(), g.step.rateLo, g.step.rateHi), g.step.kind.hard), interrupt = true)
+            return
+        }
+        if (!mode.speaks) return
+        val rem = g.stepRemainingS
+        fun once(key: String, p: Phrase) { if (spoken.add("row${g.stepIndex}|$key")) say(p, interrupt = true) }
+        when {
+            g.step.kind.hard && rem == 30 -> once("30", CoachScript.thirty)
+            g.step.kind.hard && rem == 10 -> once("10", CoachScript.ten)
+            g.step.kind.hard && rem == 3 -> once("3", CoachScript.countdown)
+            g.step.kind == RowKind.Rest && rem == 10 -> once("r10", CoachScript.restSoon)
+        }
+        // Cadence hors de la plage pendant 12 s de suite : un rappel, au plus toutes les 40 s.
+        val off = g.rateBand == Band.High || g.rateBand == Band.Low
+        rowBadRateS = if (off) rowBadRateS + 1 else 0
+        if (rowBadRateS >= 12 && elapsedS - rowLastHintAt >= 40 && rem > 8) {
+            rowLastHintAt = elapsedS
+            rowBadRateS = 0
+            say(if (g.rateBand == Band.High) CoachScript.rowRateHigh else CoachScript.rowRateLow)
+        }
     }
 
     /** Rameur simulé. */
@@ -421,6 +524,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun finishSession() {
         demoJob?.cancel()
+        if (rowPlan != null) { rowPlan = null; rowGuide.value = null; stopSound() }
         // « Terminer » arrête aussi la bande (sinon elle continue de tourner sans séance).
         if (!demo.value) { beltStarting.value = false; ble.treadmillStop() }
         WalkingService.stop(getApplication())
@@ -455,7 +559,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     TcxWriter.write(s),
                     title.value.ifBlank { s(if (s.rowing) R.string.rower else R.string.treadmill_walk) },
                     sportType = if (s.rowing) "Rowing" else "Walk",
-                    description = if (s.rowing) RowDescription.of(s) else WalkDescription.of(s),
+                    description = if (s.rowing) RowDescription.of(s) + (rowPlanNote?.let { "\n$it" } ?: "") else WalkDescription.of(s),
                 )
                 UploadState.Done(url).also { deletePending(walkFileId); walkFileId = null }
             } catch (e: Exception) {
@@ -511,8 +615,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         Graph.prefs.edit().putInt("age", age.value).apply()
     }
 
-    /** FC max estimée (220 − âge) : approximative, à ±10 bpm près. */
-    fun hrMax() = 220 - age.value
+    /** FC max saisie par l'utilisateur (effort maximal), ou null : on utilise alors l'estimation de Tanaka. */
+    val hrMaxMeasured = MutableStateFlow(Graph.prefs.getInt("hr_max_measured", 0).takeIf { it in HrMax.valid })
+
+    fun setHrMaxMeasured(v: Int?) {
+        hrMaxMeasured.value = v?.takeIf { it in HrMax.valid }
+        Graph.prefs.edit().putInt("hr_max_measured", hrMaxMeasured.value ?: 0).apply()
+    }
+
+    /** FC max : la valeur mesurée si elle existe, sinon Tanaka (208 − 0,7 × âge), à ±10 bpm près. */
+    fun hrMax() = hrMaxMeasured.value ?: HrMax.tanaka(age.value)
+
+    fun hrMaxSource() = s(if (hrMaxMeasured.value != null) R.string.hr_max_src_measured else R.string.hr_max_src_tanaka)
 
     // ─── Formats de séance : rotation dure/facile et ajustement selon les réponses précédentes ───
     private val sessionLog by lazy { SessionLog(Graph.prefs) }
@@ -521,7 +635,53 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Intensité des efforts (1,0 normal ; 0,95 allégé selon la recommandation). */
     private var intensityScale = 1.0
 
-    fun plan(): List<Step> = Formats.generate(rideMinutes.value, sessionType.value, intensityScale)
+    /** Pente choisie pour le test de rampe (mémorisée). */
+    val rampLevel = MutableStateFlow(
+        RampLevel.entries.getOrNull(Graph.prefs.getInt("ramp_level", RampLevel.Standard.ordinal)) ?: RampLevel.Standard,
+    )
+
+    fun setRampLevel(l: RampLevel) {
+        rampLevel.value = l
+        Graph.prefs.edit().putInt("ramp_level", l.ordinal).apply()
+    }
+
+    /** Résultat du dernier test de rampe affiché au résumé (null : pas de test, ou test trop court). */
+    val rampResult = MutableStateFlow<RampResult?>(null)
+    val rampApplied = MutableStateFlow(false)
+    val rampHrApplied = MutableStateFlow(false)
+    /** Jour du dernier test de FTP adopté (epochDay), ou null s'il n'y en a jamais eu. */
+    val ftpTestedDay = MutableStateFlow(Graph.prefs.getLong("ftp_tested_day", -1L).takeIf { it >= 0 })
+
+    fun plan(): List<Step> =
+        Formats.generate(rideMinutes.value, sessionType.value, intensityScale, ftp.value, rampLevel.value)
+
+    /** Le résumé affiché est celui d'un test de rampe (pas d'évaluation du ressenti : le FTP vient de la mesure). */
+    fun isRampSummary() = rideType == SessionType.Ramp
+
+    private fun prepareRamp(sum: RideSummary) {
+        rampApplied.value = false
+        rampHrApplied.value = false
+        rampResult.value = if (rideType == SessionType.Ramp) RampTest.analyze(sum.points) else null
+    }
+
+    /** « Adopter » : le FTP mesuré remplace l'estimation et la date du test est gardée. */
+    fun applyRampResult() {
+        val r = rampResult.value ?: return
+        if (rampApplied.value) return
+        setFtp(r.ftp)
+        ftpAfter.value = ftp.value
+        val today = java.time.LocalDate.now().toEpochDay()
+        Graph.prefs.edit().putLong("ftp_tested_day", today).apply()
+        ftpTestedDay.value = today
+        rampApplied.value = true
+    }
+
+    /** La FC la plus haute du test devient la FC max (à l'utilisateur de décider si l'effort était vraiment maximal). */
+    fun applyRampHrMax() {
+        val h = rampResult.value?.peakHr ?: return
+        setHrMaxMeasured(h)
+        rampHrApplied.value = true
+    }
 
     /** Choix du format par l'utilisateur : l'allègement ne s'applique que si c'est le format recommandé. */
     fun chooseType(t: SessionType) {
@@ -657,6 +817,7 @@ com.kadenzo.session.Voice(            getApplication(),            { Graph.prefs
     private fun stepAnnouncement(st: RideState): Phrase? = when {
         st.isWork -> CoachScript.work(st.workDone, st.workTotal, st.targetW, st.targetCadence)
         st.stepLabel.startsWith("Récup") -> CoachScript.rest(st.nextWatts ?: st.targetW)
+        st.stepLabel == "Rampe 1" -> CoachScript.rampStart
         st.stepLabel.startsWith("Échauff") && st.stepLabel.contains("1/") -> CoachScript.warmup
         st.stepLabel.startsWith("Retour") -> CoachScript.cooldown
         st.stepLabel.startsWith("Endurance") -> if (st.stepLabel.endsWith(" 1")) CoachScript.enduranceStart else CoachScript.endurance
@@ -676,7 +837,8 @@ com.kadenzo.session.Voice(            getApplication(),            { Graph.prefs
         rideTrace.value = emptyList()
         rideHrTrace.value = emptyList()
         rideIsDemo.value = false
-        engine = RideEngine(bike, ftp.value, steps, hrMax()) { st ->
+        rampResult.value = null
+        engine = RideEngine(bike, ftp.value, steps, hrMax(), ramp = rideType == SessionType.Ramp) { st ->
             rideState.value = st
             announceStepChange(st)
             if (!st.starting && !st.finished) {
@@ -718,7 +880,7 @@ com.kadenzo.session.Voice(            getApplication(),            { Graph.prefs
                 for ((i, s) in steps.withIndex()) { if (t - 1 < acc + s.seconds) { idx = i; break }; acc += s.seconds; idx = i }
                 val step = steps[idx]
                 val hr = (120 + (t - 620) * 0.5).toInt().coerceAtMost(175)
-                if (!reduced && hr >= (hrMax() * 0.92).toInt()) reduced = true
+                if (!reduced && sessionType.value != SessionType.Ramp && hr >= (hrMax() * 0.92).toInt()) reduced = true
                 val target = ((if (reduced) 0.5 else step.fraction) * f).toInt()
                 val speed = 18.0 + (target - 60) * 0.05
                 dist += speed / 3.6
@@ -767,6 +929,7 @@ com.kadenzo.session.Voice(            getApplication(),            { Graph.prefs
             return
         }
         rideSummary.value = sum
+        prepareRamp(sum)
         if (!rideIsDemo.value) {
             val type = rideType
             val id = PendingSession.idFor("bike", sum.start).also { rideFileId = it }
@@ -809,7 +972,8 @@ com.kadenzo.session.Voice(            getApplication(),            { Graph.prefs
         viewModelScope.launch {
             bikeUpload.value = try {
                 // La description garde une trace du FTP estimé sur Strava (sauvegarde en ligne de ta progression).
-                val note = Sparkline.description(s, ftpAfter.value, rideRating.value)
+                val note = if (rideType == SessionType.Ramp) RampTest.description(s, rampResult.value, ftpAfter.value)
+                else Sparkline.description(s, ftpAfter.value, rideRating.value)
                 UploadState.Done(strava.upload(BikeTcx.write(s), s(R.string.bike_2, rideType.label.lowercase()), sportType = bikeSport(), description = note))
                     .also { deletePending(rideFileId); rideFileId = null }
             } catch (e: Exception) {

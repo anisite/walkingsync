@@ -43,6 +43,8 @@ fun SessionLayout(
     hrMax: Int,
     hrHistory: List<Int>,
     message: String?,
+    /** Carte de guidage d'une séance structurée (cible, minuteur, écart) ; absente en séance libre. */
+    guide: (@Composable () -> Unit)? = null,
     buttons: @Composable RowScope.() -> Unit,
 ) {
     val land = isLandscape()
@@ -92,12 +94,14 @@ fun SessionLayout(
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 numbers(Modifier.weight(1.2f).fillMaxHeight())
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                    guide?.invoke()
                     control?.invoke()
                     heart(Modifier.weight(1f).fillMaxWidth())
                     footer()
                 }
             }
         } else {
+            guide?.invoke()
             numbers(Modifier.weight(1f).fillMaxWidth())
             control?.invoke()
             heart(Modifier.height(104.dp).fillMaxWidth())
