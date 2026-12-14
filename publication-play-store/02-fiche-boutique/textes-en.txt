@@ -1,0 +1,75 @@
+STORE LISTING — ENGLISH (United States) — add as a translation
+In Play Console: Grow > Store presence > Main store listing > Manage translations > Add English (United States).
+
+────────────────────────────────────────
+APP NAME (max 30 characters)
+────────────────────────────────────────
+Kadenzo: bike, walk, row coach
+
+────────────────────────────────────────
+SHORT DESCRIPTION (max 80 characters)
+────────────────────────────────────────
+Guided workouts, FTP test, coach voice, watch heart rate and Strava upload.
+
+────────────────────────────────────────
+FULL DESCRIPTION (max 4000 characters)
+────────────────────────────────────────
+Kadenzo is your coach for indoor cycling, rowing and walking-pad treadmills. It connects to your equipment over Bluetooth, shows a clear, motivating workout, talks to you like a coach and sends the result to Strava.
+
+INDOOR BIKE
+• Guided interval workouts: your smart bike (Bluetooth FTMS) sets the power for every step itself (ERG mode).
+• Ramp test to measure your FTP: power rises every minute until you can no longer keep up. Your FTP is calculated from your best minute, and you decide whether to adopt it.
+• Four workout formats: long intervals, threshold, short intervals and easy endurance. The day's format is recommended from your previous sessions: an easy ride after a hard one, and a lighter session if the last one was too much.
+• Your estimated FTP adjusts after every workout based on how it felt: easy, good, hard or too hard.
+• Color workout profile with your real power and heart rate drawn on top.
+• Heart-rate safety: if your heart rate reaches 92% of your max, power drops to 50% of FTP until it comes back down.
+
+ROWER
+• Guided workouts: easy endurance, 4 × 4 min intervals, rate steps and technique.
+• At every step, the target stroke rate and heart-rate zone are shown, with a live gap: too high, too low or on target.
+• Voice and a stroke-rate beep at the target rhythm, technique tips, step timer.
+• You can also row freely: distance, 500 m pace, stroke rate, power and calories.
+
+TREADMILL
+• Live speed, distance, time and calories.
+• Treadmill controls: start and stop.
+• Net walking calories (resting metabolism excluded), calculated from your weight.
+
+YOUR WATCH, YOUR HEART RATE
+• Uses the heart rate your watch or chest strap broadcasts over Bluetooth (tested with a Huawei Band 11).
+• Max heart rate estimated with the Tanaka formula (208 − 0.7 × age), or your own value if you know it.
+• Color zones like on your watch: blue, green, yellow, orange, red.
+
+A COACH THAT TALKS TO YOU
+• Spoken announcements for every step, countdowns, encouragement and safety alerts.
+• Natural coach voices (Google neural voices on recent Pixel phones, or your phone's voices).
+• Three energy levels: calm, dynamic, explosive.
+• Cadence beeps to keep your pedaling, stroke or walking rhythm.
+
+STRAVA
+• Send the workout to Strava in one tap: power, heart rate, cadence and one lap per interval.
+• Bike workouts are posted as a virtual ride; the description contains the plan, the result and your FTP before and after.
+• Also saves the workout chart to your gallery so you can share it.
+
+BUILT FOR TRAINING WITHOUT LOOKING AT THE SCREEN
+• Readable in portrait and landscape.
+• Notification during the workout and picture-in-picture so you can answer a message without losing your session.
+
+YOUR DATA STAYS WITH YOU
+• No account, no ads, no tracking. The app only talks to your equipment, to Strava (if you link it) and, the first time, downloads Google voices if you choose them.
+• Weight and height can be read from and written to Health Connect.
+
+IMPORTANT
+• Designed and tested with a KingSmith / WalkingPad treadmill and a Renpho bike. Other FTMS-compatible equipment (bikes, rowers) may work, with no guarantee.
+• Kadenzo is an independent project, not affiliated with Strava, Huawei, KingSmith, WalkingPad or Renpho. "Strava" is a trademark of Strava, Inc.
+• Kadenzo is not a medical device. Max heart rate, FTP, zones and calories are estimates. The ramp test is an all-out effort: do it rested and in good health, and check with a health professional before starting a training program.
+
+────────────────────────────────────────
+RELEASE NOTES — first release (max 500 characters)
+────────────────────────────────────────
+First release of Kadenzo:
+• Bike: guided ERG intervals, four formats, ramp test to measure your FTP
+• Rower: guided workouts with target stroke rate and heart-rate zones
+• Treadmill: live tracking
+• Watch heart rate, Tanaka max HR, coach voice, cadence beep
+• Strava upload with a detailed description

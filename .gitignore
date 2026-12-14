@@ -4,3 +4,8 @@ build/
 .idea/
 *.iml
 captures/
+
+# Clés de signature Play Store : ne jamais publier
+*.jks
+*.keystore
+keystore.properties

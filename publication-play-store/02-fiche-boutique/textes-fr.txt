@@ -1,0 +1,84 @@
+FICHE BOUTIQUE — FRANÇAIS (Canada) — langue par défaut
+Copie chaque bloc dans la Play Console : Croissance > Présence dans la boutique > Fiche Play Store principale.
+
+────────────────────────────────────────
+NOM DE L'APPLI (30 caractères max)
+────────────────────────────────────────
+Kadenzo : vélo, tapis, rameur
+
+────────────────────────────────────────
+DESCRIPTION COURTE (80 caractères max)
+────────────────────────────────────────
+Séances guidées, test FTP, voix de coach, FC de ta montre et envoi à Strava.
+
+────────────────────────────────────────
+DESCRIPTION COMPLÈTE (4000 caractères max)
+────────────────────────────────────────
+Kadenzo est ton coach pour le vélo d'appartement, le rameur et le tapis de marche. Il se connecte en Bluetooth à ton équipement, affiche une séance claire et motivante, te parle comme un entraîneur et envoie le résultat à Strava.
+
+VÉLO D'APPARTEMENT
+• Séances d'intervalles guidées : le vélo (Bluetooth FTMS) règle lui-même la puissance de chaque palier (mode ERG).
+• Test de rampe pour mesurer ton FTP : la puissance monte chaque minute jusqu'à ce que tu ne puisses plus suivre. Ton FTP est calculé à partir de ta meilleure minute, et tu choisis de l'adopter ou non.
+• Quatre formats de séance : intervalles longs, seuil, intervalles courts et endurance facile. Le format du jour est recommandé selon tes séances précédentes, avec une séance facile après un effort dur et une séance allégée si tu as eu du mal.
+• Le FTP estimé s'ajuste après chaque séance selon ton ressenti : facile, bien, dur ou trop dur.
+• Profil de séance en couleurs, avec ta puissance réelle et ta fréquence cardiaque tracées par-dessus.
+• Sécurité cardiaque : si ta FC atteint 92 % de ta FC max, la puissance est réduite à 50 % du FTP jusqu'à ce que ton cœur redescende.
+
+RAMEUR
+• Séances guidées : endurance facile, intervalles 4 × 4 min, cadence par paliers et technique.
+• À chaque palier, la cadence de coups et la zone de FC visées s'affichent, avec l'écart en direct : trop haute, trop basse ou dans la cible.
+• Voix et bip de cadence au rythme visé, conseils de technique, minuteur de palier.
+• Tu peux aussi ramer librement : distance, allure aux 500 m, cadence, puissance et calories.
+
+TAPIS DE MARCHE
+• Lecture en direct de la vitesse, de la distance, du temps et des calories.
+• Commandes du tapis : démarrer et arrêter.
+• Calories nettes de la marche (sans le métabolisme de base), calculées avec ton poids.
+
+TA MONTRE, TA FRÉQUENCE CARDIAQUE
+• Utilise la fréquence cardiaque diffusée en Bluetooth par ta montre ou ta ceinture (testé avec une Huawei Band 11).
+• FC max estimée avec la formule de Tanaka (208 − 0,7 × âge), ou ta propre valeur si tu la connais.
+• Zones de couleur comme sur ta montre : bleu, vert, jaune, orange, rouge.
+
+UN ENTRAÎNEUR QUI TE PARLE
+• Annonces vocales de chaque palier, compte à rebours, encouragements et alerte de sécurité.
+• Voix de coach naturelles (voix Google neuronales sur les Pixel récents, ou les voix de ton téléphone).
+• Trois niveaux d'énergie : calme, dynamique, explosive.
+• Bip de cadence pour garder le rythme de pédalage, de coups ou de marche.
+
+STRAVA
+• Envoi de la séance à Strava en un geste : puissance, FC, cadence et un tour par intervalle.
+• Les séances de vélo sont publiées comme sortie virtuelle ; la description contient le plan, le résultat et ton FTP avant et après.
+• Enregistre aussi le graphique de la séance dans ta galerie pour le partager.
+
+PENSÉ POUR S'ENTRAÎNER SANS REGARDER L'ÉCRAN
+• Écrans lisibles en portrait comme en paysage.
+• Notification pendant la séance et image dans l'image pour répondre à un message sans perdre ta séance.
+
+TES DONNÉES RESTENT CHEZ TOI
+• Pas de compte, pas de publicité, pas de suivi. L'application ne parle qu'à ton équipement, à Strava (si tu le lies) et, la première fois, télécharge les voix Google si tu choisis ces voix.
+• Poids et taille peuvent être lus et mis à jour avec Health Connect.
+
+IMPORTANT
+• Conçu et testé avec un tapis KingSmith / WalkingPad et un vélo Renpho. D'autres appareils compatibles FTMS (vélos, rameurs) peuvent fonctionner, sans garantie.
+• Kadenzo est un projet indépendant, non affilié à Strava, Huawei, KingSmith, WalkingPad ni Renpho. « Strava » est une marque de Strava, Inc.
+• Kadenzo n'est pas un appareil médical. La FC max, le FTP, les zones et les calories sont des estimations. Le test de rampe est un effort maximal : fais-le reposé et en bonne santé, et consulte un professionnel de santé avant de commencer un programme d'entraînement.
+
+────────────────────────────────────────
+NOTES DE VERSION — première publication (500 caractères max)
+────────────────────────────────────────
+Première version de Kadenzo :
+• Vélo : intervalles guidés en mode ERG, quatre formats, test de rampe pour mesurer ton FTP
+• Rameur : séances guidées avec cadence et zones de FC visées
+• Tapis de marche : suivi en direct
+• FC de ta montre, FC max de Tanaka, voix de coach, bip de cadence
+• Envoi à Strava avec description détaillée
+
+────────────────────────────────────────
+INFORMATIONS DE LA FICHE
+────────────────────────────────────────
+Catégorie : Santé et remise en forme
+Étiquettes (jusqu'à 5) : Remise en forme, Cyclisme, Course et marche, Suivi d'activité, Musculation et cardio (choisis dans la liste proposée par la Console)
+Courriel de contact (public) : [à renseigner]
+Site web : https://kadenzo.infologique.net (si la page promo y est publiée ; sinon laisse vide)
+Téléphone : facultatif
